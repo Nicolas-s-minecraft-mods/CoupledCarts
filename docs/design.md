@@ -2,7 +2,7 @@
 
 Coupled Carts (mod id `coupledcarts`) is a mod for Minecraft 1.21.1 (NeoForge). It adds trains of minecarts with chain links, locomotives and storage minecarts. The mod needs no other mod.
 
-The rails stay vanilla. The player links minecarts with a chain to make a train. A locomotive of the mod at the front pulls the train. A vanilla furnace minecart pulls or pushes the train from any position in the train.
+The mod adds one rail: the copper powered rail. The player links minecarts with a chain to make a train. A locomotive of the mod at the front pulls the train. A vanilla furnace minecart pulls or pushes the train from any position in the train.
 
 ## Links
 
@@ -67,7 +67,7 @@ The rails stay vanilla. The player links minecarts with a chain to make a train.
   - Mass: the mass of the locomotive plus the mass of each minecart behind it. The mass of a wagon is `wagonMass` plus `cargoMass` multiplied by the fill ratio of its slots. The fill ratio counts each stack as its count divided by its stack size.
   - A wagon with more than 27 slots multiplies its cargo mass by its slots divided by 27 (2 for the double chest minecart). A wagon with 27 slots or fewer (chest minecart, hopper minecart) has the full `cargoMass`.
   - A wagon that still has a loot table counts as empty, because a read of its slots generates the loot.
-  - Resistance: for each minecart, its mass multiplied by `friction`, plus `slopeForce` up a slope (minus down a slope). A powered rail with power removes `poweredRailForce`, and a powered rail with no power adds `brakeForce`.
+  - Resistance: for each minecart, its mass multiplied by `friction`, plus `slopeForce` up a slope (minus down a slope). A powered rail with power removes `poweredRailForce`, and a copper powered rail with power removes `copperRailForce`. A powered rail or a copper powered rail with no power adds `brakeForce`.
 - The speed is never less than 0: a train that is too heavy for a slope stops and does not slide back. The speed is never more than the speed cap of the train (see "Speed").
 - The vanilla slope, powered rails and slowdown do not change the speed of the locomotive. The chains (see "Train") pull the minecarts behind it.
 - A locomotive with a front link is a wagon of the train in front. It does not drive and burns no fuel.
@@ -118,10 +118,23 @@ The rails stay vanilla. The player links minecarts with a chain to make a train.
 - All the minecarts of the train then slow down to this speed in one tick, before the train gets there. Thus a train in a curve or on a slope always moves as vanilla minecarts do.
 - The check does not load chunks. It reads only the loaded and complete chunks.
 - The cap is half in water, as for the vanilla rails. A minecart keeps the cap of its train for one tick after the last tick of the locomotive.
-- The train cap applies only on the vanilla rails. On a rail of another mod, the cap is the lower value of the cap of the train and the cap of the rail.
-- Only vanilla rails count as straight and flat for the check. On a vanilla rail, a cap that a mod gives to a minecart stays a limit.
+- The train cap applies only on the vanilla rails. On another rail, the cap is the lower value of the cap of the train and the cap of the rail. Thus a train on a copper powered rail keeps the cap `copperRailMaxSpeed`.
+- Only the vanilla rails and the copper powered rail count as straight and flat for the check. On a vanilla rail, a cap that a mod gives to a minecart stays a limit.
 - A vanilla furnace minecart that is a wagon gets the speed cap of its train, in place of its vanilla cap of 0.2.
 - A minecart that is not in a train with a locomotive keeps the vanilla speed cap, also a minecart after its link breaks. A vanilla furnace minecart at the front of a train does not give a cap.
+
+## Copper powered rail
+
+- Code: `CopperPoweredRailBlock`, a mixin of `AbstractMinecart#moveAlongTrack`. The copper powered rail is a powered rail with a lower push and a lower speed cap. Its material is more common than gold.
+- Redstone powers it as a powered rail. Power goes along a line of copper powered rails and powered rails, up to 8 rails from the source.
+- With power, it adds `copperRailForce` (0.03) to the speed of a minecart each tick. The powered rail adds 0.06.
+- With no power, it brakes as a powered rail.
+- The speed cap of a minecart on it is `copperRailMaxSpeed` (0.25 blocks per tick). The cap of the powered rail is 0.4.
+- A train with a locomotive gets `copperRailForce` in its traction (see "Locomotive"), and the cap of the rail (see "Speed").
+- Recipe 1: the shape of the powered rail recipe, with copper ingots in place of gold ingots. It gives 6 copper powered rails.
+- Recipe 2: 1 rail and 1 copper ingot give 1 copper powered rail. This recipe converts the rails of mineshafts.
+- A copper ingot or a rail in the inventory unlocks the two recipes. A pickaxe breaks the rail fast. The block is in the tags `minecraft:rails` (block and item).
+- The textures are placeholders.
 
 ## Loaded area
 
@@ -178,6 +191,8 @@ File `coupledcarts-server.toml` in the `serverconfig` folder of each world, sect
 | `slopeForce` | 0.0078125 | Force of a slope for each unit of mass on it |
 | `poweredRailForce` | 0.06 | Push of a powered rail with power, for each unit of mass on it |
 | `brakeForce` | 0.5 | Brake of a powered rail with no power, for each unit of mass on it |
+| `copperRailForce` | 0.03 | Push of a copper powered rail with power: speed change each tick of a minecart, or force for each unit of mass of a train |
+| `copperRailMaxSpeed` | 0.25 | Speed cap of a minecart on a copper powered rail, in blocks per tick (0.4 at most) |
 | `curveSpeed` | 0.4 | Speed cap of a train with a locomotive in a curve and on a slope, in blocks per tick (0.4 at most) |
 | `lookAhead` | 3 | Number of blocks that each minecart of a train with a locomotive examines in front of it |
 | `loadChunks` | false | A locomotive that runs, has fuel and moves loads the chunks of its train and the chunks 32 blocks in front of it |
@@ -213,6 +228,7 @@ Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeB
 ## Tests
 
 - JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
+- GameTest: the copper powered rail (`CopperPoweredRailGameTests`).
 - JUnit: the copy of the config file (`ConfigFilesTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
 - GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).

@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.coupledcarts.rail.ChainUse;
 import io.github.nicolasgoyon.coupledcarts.rail.TrainChunks;
 import io.github.nicolasgoyon.coupledcarts.rail.Trains;
 import io.github.nicolasgoyon.coupledcarts.registry.ModAttachments;
+import io.github.nicolasgoyon.coupledcarts.registry.ModBlocks;
 import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import io.github.nicolasgoyon.coupledcarts.registry.ModItems;
 import net.neoforged.bus.api.EventPriority;
@@ -33,6 +34,7 @@ public final class CoupledCarts {
         ConfigFiles.copySavedFile(FMLPaths.GAMEDIR.get().resolve(FMLConfig.defaultConfigPath()));
         container.registerConfig(ModConfig.Type.SERVER, CoupledCartsConfig.SPEC, ConfigFiles.FILE_NAME);
         ModAttachments.register(modEventBus);
+        ModBlocks.register(modEventBus);
         ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
         modEventBus.addListener(CoupledCartsNetwork::register);

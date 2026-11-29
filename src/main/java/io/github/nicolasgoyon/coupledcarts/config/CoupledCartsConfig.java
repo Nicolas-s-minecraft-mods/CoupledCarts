@@ -29,6 +29,10 @@ public final class CoupledCartsConfig {
     public static final ModConfigSpec.DoubleValue SLOPE_FORCE;
     public static final ModConfigSpec.DoubleValue POWERED_RAIL_FORCE;
     public static final ModConfigSpec.DoubleValue BRAKE_FORCE;
+    public static final ModConfigSpec.DoubleValue COPPER_RAIL_FORCE;
+    public static final ModConfigSpec.DoubleValue COPPER_RAIL_MAX_SPEED;
+    /** The default speed cap of a minecart on a copper powered rail, in blocks per tick. */
+    public static final double COPPER_RAIL_MAX_SPEED_DEFAULT = 0.25;
     public static final ModConfigSpec.DoubleValue CURVE_SPEED;
     public static final ModConfigSpec.IntValue LOOK_AHEAD;
     public static final ModConfigSpec.BooleanValue TRAIN_LOAD_CHUNKS;
@@ -112,6 +116,17 @@ public final class CoupledCartsConfig {
                 .comment("Brake of a powered rail with no power, for each unit of mass of the minecart on it.")
                 .translation(KEY_PREFIX + "brakeForce")
                 .defineInRange("brakeForce", traction.brakeForce(), 0.0, 10.0);
+        COPPER_RAIL_FORCE = builder
+                .comment("Push of a copper powered rail with power: the speed in blocks per tick that a minecart gets",
+                        "each tick. For a train with a locomotive, the push for each unit of mass of the minecart on",
+                        "it. The push of the powered rail is 0.06.")
+                .translation(KEY_PREFIX + "copperRailForce")
+                .defineInRange("copperRailForce", traction.copperRailForce(), 0.0, 1.0);
+        COPPER_RAIL_MAX_SPEED = builder
+                .comment("Speed cap in blocks per tick of a minecart on a copper powered rail. The cap of the",
+                        "powered rail is 0.4.")
+                .translation(KEY_PREFIX + "copperRailMaxSpeed")
+                .defineInRange("copperRailMaxSpeed", COPPER_RAIL_MAX_SPEED_DEFAULT, 0.01, Locomotive.RAIL_SPEED_CAP);
 
         CURVE_SPEED = builder
                 .comment("Speed cap in blocks per tick of a train with a locomotive in a curve, on a slope and at the",
@@ -165,7 +180,7 @@ public final class CoupledCartsConfig {
     /** The load of the trains, from the values of the section {@code rails}. */
     public static Traction traction() {
         return new Traction(WAGON_MASS.get(), CARGO_MASS.get(), FRICTION.get(), SLOPE_FORCE.get(),
-                POWERED_RAIL_FORCE.get(), BRAKE_FORCE.get());
+                POWERED_RAIL_FORCE.get(), BRAKE_FORCE.get(), COPPER_RAIL_FORCE.get());
     }
 
     /** The stats of the furnace locomotive, from the section {@code rails.furnaceLocomotive}. */

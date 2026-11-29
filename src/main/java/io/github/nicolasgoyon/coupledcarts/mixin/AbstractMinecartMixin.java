@@ -1,9 +1,13 @@
 package io.github.nicolasgoyon.coupledcarts.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
+import io.github.nicolasgoyon.coupledcarts.rail.CopperPoweredRailBlock;
 import io.github.nicolasgoyon.coupledcarts.rail.TrainSpeed;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,6 +22,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>A minecart in a train with a locomotive gets the speed cap of its train (see
  * {@link io.github.nicolasgoyon.coupledcarts.rail.TrainSpeed}). Other minecarts keep the vanilla cap.
+ *
+ * <p>A copper powered rail with power gives its own push in place of the push of the powered rail (see
+ * {@link CopperPoweredRailBlock}).
  */
 @Mixin(AbstractMinecart.class)
 // Mixin calls the injected method.
@@ -28,6 +35,11 @@ abstract class AbstractMinecartMixin {
         if (entity instanceof AbstractMinecart other && CartLinks.areLinked((AbstractMinecart) (Object) this, other)) {
             info.cancel();
         }
+    }
+
+    @ModifyExpressionValue(method = "moveAlongTrack", at = @At(value = "CONSTANT", args = "doubleValue=0.06"))
+    private double coupledcarts$copperRailPush(double push, @Local(argsOnly = true) BlockState state) {
+        return state.getBlock() instanceof CopperPoweredRailBlock ? CopperPoweredRailBlock.push() : push;
     }
 
     @Inject(method = "getMaxSpeedWithRail()D", at = @At("RETURN"), cancellable = true)
