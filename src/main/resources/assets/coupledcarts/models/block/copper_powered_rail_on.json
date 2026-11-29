@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/rail_flat",
+  "textures": {
+    "rail": "coupledcarts:block/copper_powered_rail_on"
+  },
+  "render_type": "minecraft:cutout"
+}

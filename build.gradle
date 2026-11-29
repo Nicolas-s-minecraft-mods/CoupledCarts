@@ -1,4 +1,4 @@
-// The Railhold mod: one project, with the sources of the mod (main), the unit tests (test) and the in-game tests
+// The Coupled Carts mod: one project, with the sources of the mod (main), the unit tests (test) and the in-game tests
 // (gametest).
 //
 //   ./gradlew build                      compiles, checks the format and the translations, runs the unit tests
@@ -112,6 +112,21 @@ neoForge {
     }
 }
 
+// The GameTests set the server options in memory. A reload of an options file sets the values of the file again, at a
+// random time. Thus the GameTest server does not watch the options files.
+def gameTestFmlConfig = file('run-gametest/config/fml.toml')
+tasks.named('runGameTestServer') {
+    doFirst {
+        gameTestFmlConfig.parentFile.mkdirs()
+        if (gameTestFmlConfig.exists()) {
+            gameTestFmlConfig.text = gameTestFmlConfig.text
+                    .replace('disableConfigWatcher = false', 'disableConfigWatcher = true')
+        } else {
+            gameTestFmlConfig.text = 'disableConfigWatcher = true\n'
+        }
+    }
+}
+
 // Expands the properties in src/main/templates (for example META-INF/neoforge.mods.toml).
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     def replaceProperties = [
@@ -212,10 +227,10 @@ publishing {
         }
     }
     repositories {
-        // GitHub Packages, for the mods that compile against Railhold.
+        // GitHub Packages, for the mods that compile against Coupled Carts.
         maven {
             name = 'GitHubPackages'
-            url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/railhold')
+            url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/coupledcarts')
             credentials {
                 username = providers.environmentVariable('GITHUB_ACTOR').getOrElse('')
                 password = providers.environmentVariable('GITHUB_TOKEN').getOrElse('')

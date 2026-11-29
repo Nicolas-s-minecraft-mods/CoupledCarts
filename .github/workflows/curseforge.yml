@@ -39,7 +39,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           mkdir -p build/libs
-          gh release download "v${VERSION}" --repo "$GITHUB_REPOSITORY" --pattern "railhold-${VERSION}.jar" \
+          gh release download "v${VERSION}" --repo "$GITHUB_REPOSITORY" --pattern "coupledcarts-${VERSION}.jar" \
             --dir build/libs
           gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" --json body --jq .body > build/release-notes.md
 

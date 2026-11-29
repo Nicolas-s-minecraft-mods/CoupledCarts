@@ -1,15 +1,15 @@
-# Railhold design
+# Coupled Carts design
 
-Railhold is a mod for Minecraft 1.21.1 (NeoForge). It adds trains of minecarts with chain links, locomotives and storage minecarts. The mod needs no other mod.
+Coupled Carts (mod id `coupledcarts`) is a mod for Minecraft 1.21.1 (NeoForge). It adds trains of minecarts with chain links, locomotives and storage minecarts. The mod needs no other mod.
 
-The rails stay vanilla. The player links minecarts with a chain to make a train. A locomotive of the mod at the front pulls the train. A vanilla furnace minecart pulls or pushes the train from any position in the train.
+The mod adds one rail: the copper powered rail. The player links minecarts with a chain to make a train. A locomotive of the mod at the front pulls the train. A vanilla furnace minecart pulls or pushes the train from any position in the train.
 
 ## Links
 
 - Code: `CartLinks`, `ChainUse`. The player uses the item "chain" on a first minecart, then on a second minecart. The action bar shows the first minecart. The link uses 1 chain. The chain does not start the vanilla interaction (ride, chest menu).
 - The first minecart goes in front of the second minecart. When the ends of the two minecarts do not permit this order, the second minecart goes in front.
 - A minecart has a maximum of one front link and one back link. A link cannot make a loop. The gap between the two minecarts (see "Train") must be the maximum gap or less. All the minecarts of the two trains must be loaded.
-- Shears, or an empty main hand while the player sneaks, remove the front link of a minecart. A minecart with no front link loses its back link. The chain drops. An empty hand without sneak still lets the player ride.
+- Shears, or an empty main hand while the player sneaks, remove the front link of a minecart. A minecart with no front link loses its back link. The chain drops. An empty hand without sneak still lets the player ride. On a furnace minecart or a locomotive, an empty hand while the player sneaks stops or starts the minecart (see "Stop"). Only shears remove its links.
 - Each minecart keeps its links in a data attachment: the UUID of the minecart in front and the UUID of the minecart behind. The links stay after a save and a reload of the world.
 
 ## Train
@@ -60,14 +60,14 @@ The rails stay vanilla. The player links minecarts with a chain to make a train.
 
 - Code: `Locomotive`, `FurnaceLocomotive`, `CartItem`, `Traction`. The furnace locomotive is a minecart that pulls the minecarts behind it. Recipe: furnace minecart, 4 iron ingots and 1 piston.
 - The item and the dispenser place it on a rail as a vanilla minecart. It looks like the vanilla furnace minecart with a copper color on the furnace. The item has the icon of the furnace minecart in a copper color. It has no screen, and no player rides it.
-- The player adds a furnace fuel with a right click (1 coal = 1600 units). A lava bucket gives back the bucket. A right click with an empty hand starts or stops the locomotive. The action bar shows the state and the fuel, in blocks.
+- The player adds a furnace fuel with a right click (1 coal = 1600 units). A lava bucket gives back the bucket. A right click with an empty hand, with or without sneak, starts or stops the locomotive. Fuel also starts a stopped locomotive. The action bar shows the state and the fuel, in blocks.
 - On start, the locomotive goes away from the minecart behind it. With no minecart behind it, the locomotive goes away from the player. Then its direction follows the rails.
 - Each tick, the speed of the locomotive changes by (pull − resistance) / mass:
   - Pull: the pulling force at speed 0, less in a line to 0 at the maximum speed. A locomotive that does not run or has no fuel brakes with its pulling force.
   - Mass: the mass of the locomotive plus the mass of each minecart behind it. The mass of a wagon is `wagonMass` plus `cargoMass` multiplied by the fill ratio of its slots. The fill ratio counts each stack as its count divided by its stack size.
   - A wagon with more than 27 slots multiplies its cargo mass by its slots divided by 27 (2 for the double chest minecart). A wagon with 27 slots or fewer (chest minecart, hopper minecart) has the full `cargoMass`.
   - A wagon that still has a loot table counts as empty, because a read of its slots generates the loot.
-  - Resistance: for each minecart, its mass multiplied by `friction`, plus `slopeForce` up a slope (minus down a slope). A powered rail with power removes `poweredRailForce`, and a powered rail with no power adds `brakeForce`.
+  - Resistance: for each minecart, its mass multiplied by `friction`, plus `slopeForce` up a slope (minus down a slope). A powered rail with power removes `poweredRailForce`, and a copper powered rail with power removes `copperRailForce`. A powered rail or a copper powered rail with no power adds `brakeForce`.
 - The speed is never less than 0: a train that is too heavy for a slope stops and does not slide back. The speed is never more than the speed cap of the train (see "Speed").
 - The vanilla slope, powered rails and slowdown do not change the speed of the locomotive. The chains (see "Train") pull the minecarts behind it.
 - A locomotive with a front link is a wagon of the train in front. It does not drive and burns no fuel.
@@ -76,6 +76,16 @@ The rails stay vanilla. The player links minecarts with a chain to make a train.
 - Code: `HeavyLocomotive`. The heavy locomotive is a second type of locomotive, with the same rules and its own stats in the configuration. It has more pulling force and a maximum speed of 0.6 blocks per tick.
 - Recipe of the heavy locomotive: blast furnace, minecart, 2 blocks of iron and 1 piston. Its only fuel is the block of coal (16000 units). It burns 16 units for each block, thus about 1000 blocks for 1 block of coal.
 - The heavy locomotive looks like the vanilla minecart with a blast furnace in a steel color. The item has the icon of the furnace minecart in the same color.
+
+## Stop
+
+- Code: `TrainStop`, `MinecartFurnaceMixin`. The player stops a train at its destination with no redstone circuit.
+- The stop action is a right click with an empty main hand while the player sneaks. It applies to a locomotive and to a vanilla furnace minecart, also in a train. On a running minecart, it stops the minecart. On a stopped minecart, it starts the minecart again.
+- A stopped locomotive brakes with its pulling force until the train stops. Its fuel does not burn.
+- A stopped furnace minecart keeps its fuel. It has no push, and its furnace is not lit. The minecarts of its train stop at once. The minecart saves the stop with its data.
+- Fuel also starts a stopped locomotive or a stopped furnace minecart (coal or charcoal). The furnace minecart then goes away from the player, as a vanilla furnace minecart does.
+- The action bar tells the player the state, in English and in French. A furnace minecart with no fuel tells the player to add coal or charcoal.
+- A stopped train does not move, thus it makes no movement sound.
 
 ## Double chest minecart
 
@@ -118,10 +128,23 @@ The rails stay vanilla. The player links minecarts with a chain to make a train.
 - All the minecarts of the train then slow down to this speed in one tick, before the train gets there. Thus a train in a curve or on a slope always moves as vanilla minecarts do.
 - The check does not load chunks. It reads only the loaded and complete chunks.
 - The cap is half in water, as for the vanilla rails. A minecart keeps the cap of its train for one tick after the last tick of the locomotive.
-- The train cap applies only on the vanilla rails. On a rail of another mod, the cap is the lower value of the cap of the train and the cap of the rail.
-- Only vanilla rails count as straight and flat for the check. On a vanilla rail, a cap that a mod gives to a minecart stays a limit.
+- The train cap applies only on the vanilla rails. On another rail, the cap is the lower value of the cap of the train and the cap of the rail. Thus a train on a copper powered rail keeps the cap `copperRailMaxSpeed`.
+- Only the vanilla rails and the copper powered rail count as straight and flat for the check. On a vanilla rail, a cap that a mod gives to a minecart stays a limit.
 - A vanilla furnace minecart that is a wagon gets the speed cap of its train, in place of its vanilla cap of 0.2.
 - A minecart that is not in a train with a locomotive keeps the vanilla speed cap, also a minecart after its link breaks. A vanilla furnace minecart at the front of a train does not give a cap.
+
+## Copper powered rail
+
+- Code: `CopperPoweredRailBlock`, a mixin of `AbstractMinecart#moveAlongTrack`. The copper powered rail is a powered rail with a lower push and a lower speed cap. Its material is more common than gold.
+- Redstone powers it as a powered rail. Power goes along a line of copper powered rails and powered rails, up to 8 rails from the source.
+- With power, it adds `copperRailForce` (0.03) to the speed of a minecart each tick. The powered rail adds 0.06.
+- With no power, it brakes as a powered rail.
+- The speed cap of a minecart on it is `copperRailMaxSpeed` (0.25 blocks per tick). The cap of the powered rail is 0.4.
+- A train with a locomotive gets `copperRailForce` in its traction (see "Locomotive"), and the cap of the rail (see "Speed").
+- Recipe 1: the shape of the powered rail recipe, with copper ingots in place of gold ingots. It gives 6 copper powered rails.
+- Recipe 2: 1 rail and 1 copper ingot give 1 copper powered rail. This recipe converts the rails of mineshafts.
+- A copper ingot or a rail in the inventory unlocks the two recipes. A pickaxe breaks the rail fast. The block is in the tags `minecraft:rails` (block and item).
+- The textures are placeholders.
 
 ## Loaded area
 
@@ -160,7 +183,7 @@ The rails stay vanilla. The player links minecarts with a chain to make a train.
 
 ## Configuration
 
-File `railhold-server.toml` in the `serverconfig` folder of each world, section `rails`. The config screen of the mod list shows the same values, in English and in French.
+File `coupledcarts-server.toml` in the `serverconfig` folder of each world, section `rails`. The config screen of the mod list shows the same values, in English and in French.
 
 | Value | Default | Meaning |
 | --- | --- | --- |
@@ -178,6 +201,8 @@ File `railhold-server.toml` in the `serverconfig` folder of each world, section 
 | `slopeForce` | 0.0078125 | Force of a slope for each unit of mass on it |
 | `poweredRailForce` | 0.06 | Push of a powered rail with power, for each unit of mass on it |
 | `brakeForce` | 0.5 | Brake of a powered rail with no power, for each unit of mass on it |
+| `copperRailForce` | 0.03 | Push of a copper powered rail with power: speed change each tick of a minecart, or force for each unit of mass of a train |
+| `copperRailMaxSpeed` | 0.25 | Speed cap of a minecart on a copper powered rail, in blocks per tick (0.4 at most) |
 | `curveSpeed` | 0.4 | Speed cap of a train with a locomotive in a curve and on a slope, in blocks per tick (0.4 at most) |
 | `lookAhead` | 3 | Number of blocks that each minecart of a train with a locomotive examines in front of it |
 | `loadChunks` | false | A locomotive that runs, has fuel and moves loads the chunks of its train and the chunks 32 blocks in front of it |
@@ -195,26 +220,26 @@ File `railhold-server.toml` in the `serverconfig` folder of each world, section 
 
 With the default values, a furnace locomotive pulls 2 full wagons up a slope of 1 block in 1. With 12 full wagons, it stops on this slope. On flat rails, its top speed is about 0.37 blocks per tick with 8 empty wagons and 0.29 with 8 full wagons. The top speed of a heavy locomotive is about 0.58 blocks per tick with 8 empty wagons and 0.55 with 8 full wagons.
 
-## Worlds of Folkhold Balance
+## Saved worlds
 
-Code: `WorldAliases`. A world of Folkhold Balance saves the items, the entities and the chain links with the namespace `folkhold_balance`. Railhold reads each of these ids as the Railhold id with the same path. Thus such a world opens with Railhold and loses nothing:
+Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeBookMixin`. A saved world can contain ids with the namespace `railhold` or `folkhold_balance`. The mod reads each of these ids as the `coupledcarts` id with the same path. Thus such a world opens with the mod and loses nothing:
 
-| Saved id | Railhold id |
+| Saved id | Id of the mod |
 | --- | --- |
-| `folkhold_balance:furnace_locomotive` (item and entity) | `railhold:furnace_locomotive` |
-| `folkhold_balance:heavy_locomotive` (item and entity) | `railhold:heavy_locomotive` |
-| `folkhold_balance:double_chest_minecart` (item and entity) | `railhold:double_chest_minecart` |
-| `folkhold_balance:shulker_box_minecart` (item and entity) | `railhold:shulker_box_minecart` |
-| `folkhold_balance:ender_chest_minecart` (item and entity) | `railhold:ender_chest_minecart` |
-| `folkhold_balance:cart_link` (data attachment of a minecart) | `railhold:cart_link` |
+| `railhold:<path>` and `folkhold_balance:<path>` of each registry entry of the mod (items, entity types, recipe serializers, data attachments) | `coupledcarts:<path>` |
+| `railhold:<path>` and `folkhold_balance:<path>` of a recipe in the recipe book of a player | `coupledcarts:<path>` |
 
-- A minecart saves its data again with the Railhold id when its chunk saves.
-- An alias applies only when the registry has no entry with the id. Do not use Railhold and the trains of Folkhold Balance in the same game: the two mods then move the same trains.
-- The config file has a new name. To keep changed values on a server, stop the server. Copy the values of the section `[rails]` of `serverconfig/folkhold_balance-server.toml` to the same section of `serverconfig/railhold-server.toml`. If this file does not exist, start the server one time with Railhold to make it.
+- The registry aliases apply to the saved items, the saved entities and the chain links. A registry gives the same entry for the saved id and for its resource key.
+- A minecart saves its data again with the `coupledcarts` id when its chunk saves.
+- An alias applies only when the registry has no entry with the id. Do not use Coupled Carts and the trains of Folkhold Balance in the same game: the two mods then move the same trains.
+- Config file: at the start of a server, when the folder `serverconfig` of the world has no file `coupledcarts-server.toml`, the mod copies `railhold-server.toml` to this name. The file `railhold-server.toml` stays. At the start of the game, the mod does the same in the folder `defaultconfigs`.
+- The file `folkhold_balance-server.toml` has other sections. To keep its changed values on a server, stop the server. Copy the values of the section `[rails]` to the same section of `serverconfig/coupledcarts-server.toml`. If this file does not exist, start the server one time with the mod to make it.
 
 ## Tests
 
 - JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
+- GameTest: the copper powered rail (`CopperPoweredRailGameTests`) and the stop of a train (`TrainStopGameTests`).
+- JUnit: the copy of the config file (`ConfigFilesTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
-- GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of the worlds of Folkhold Balance (`WorldAliasGameTests`).
-- The templates are boxes of air in `src/gametest/resources/data/railhold/structure`: `bench`, `track`, `climb` and `express`.
+- GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
+- The templates are boxes of air in `src/gametest/resources/data/coupledcarts/structure`: `bench`, `track`, `climb` and `express`.
