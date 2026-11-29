@@ -212,7 +212,8 @@ Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeB
 
 ## Tests
 
-- JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`), the driver of a train with no locomotive (`TrainPushTest`) and the copy of the config file (`ConfigFilesTest`).
+- JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
+- JUnit: the copy of the config file (`ConfigFilesTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
 - GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
 - The templates are boxes of air in `src/gametest/resources/data/coupledcarts/structure`: `bench`, `track`, `climb` and `express`.
