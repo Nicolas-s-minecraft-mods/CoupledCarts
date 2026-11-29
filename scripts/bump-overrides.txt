@@ -1,0 +1,5 @@
+# Bumps that replace the marker of a commit title (see scripts/version.py).
+# Format: <full commit hash> <patch|minor|major|none>
+
+# refactor!: rename the mod to Coupled Carts [major] (#14). The owner keeps the releases at 0.x.
+bd776196570de5b1ee32cf53a02aa82e9a321ec7 minor
