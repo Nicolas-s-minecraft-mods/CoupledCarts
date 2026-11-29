@@ -230,7 +230,7 @@ publishing {
         // GitHub Packages, for the mods that compile against Coupled Carts.
         maven {
             name = 'GitHubPackages'
-            url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/railhold')
+            url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/coupledcarts')
             credentials {
                 username = providers.environmentVariable('GITHUB_ACTOR').getOrElse('')
                 password = providers.environmentVariable('GITHUB_TOKEN').getOrElse('')

@@ -4,11 +4,11 @@
 
 NeoForge mod: trains of minecarts with chain links, locomotives and storage minecarts.
 
-[![Build](https://img.shields.io/github/actions/workflow/status/Nicolas-s-minecraft-mods/Railhold/build.yml?branch=develop&label=build)](https://github.com/Nicolas-s-minecraft-mods/Railhold/actions/workflows/build.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/Nicolas-s-minecraft-mods/CoupledCarts/build.yml?branch=develop&label=build)](https://github.com/Nicolas-s-minecraft-mods/CoupledCarts/actions/workflows/build.yml)
 [![CurseForge](https://img.shields.io/curseforge/dt/1825643?logo=curseforge&label=curseforge)](https://www.curseforge.com/projects/1825643)
 ![Minecraft 1.21.1](https://img.shields.io/badge/Minecraft-1.21.1-62B47A)
 ![NeoForge](https://img.shields.io/badge/NeoForge-21.1-E68C37)
-[![License: MIT](https://img.shields.io/github/license/Nicolas-s-minecraft-mods/Railhold)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/Nicolas-s-minecraft-mods/CoupledCarts)](LICENSE)
 
 ## State
 
