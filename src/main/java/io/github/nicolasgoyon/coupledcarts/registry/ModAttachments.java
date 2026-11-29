@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.coupledcarts.registry;
 
+import com.mojang.serialization.Codec;
 import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLink;
 import java.util.function.Supplier;
@@ -20,6 +21,15 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<CartLink>> CART_LINK = ATTACHMENT_TYPES.register("cart_link",
             () -> AttachmentType.builder(() -> CartLink.NONE)
                     .serialize(CartLink.CODEC, link -> !link.isEmpty())
+                    .build());
+
+    /**
+     * True when a player stops a vanilla furnace minecart (see {@link io.github.nicolasgoyon.coupledcarts.rail.TrainStop}).
+     * The minecart saves the value only when it is true.
+     */
+    public static final Supplier<AttachmentType<Boolean>> FURNACE_STOPPED = ATTACHMENT_TYPES.register(
+            "furnace_stopped", () -> AttachmentType.builder(() -> false)
+                    .serialize(Codec.BOOL, stopped -> stopped)
                     .build());
 
     private ModAttachments() {

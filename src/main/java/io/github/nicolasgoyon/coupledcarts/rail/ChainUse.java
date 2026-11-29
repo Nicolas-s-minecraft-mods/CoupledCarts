@@ -11,10 +11,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -29,7 +29,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *   <li>the item "chain" on a first minecart, then on a second minecart, links them. The link uses 1 chain. The
  *       action bar shows the first minecart.</li>
  *   <li>shears, or an empty main hand while the player sneaks, remove the front link of a minecart, or its back link
- *       when it has no front link. The chain drops. An empty hand without sneak still lets the player ride.</li>
+ *       when it has no front link. The chain drops. An empty hand without sneak still lets the player ride. On a
+ *       furnace minecart or a locomotive, an empty hand while the player sneaks stops or starts the minecart (see
+ *       {@link TrainStop}): only shears remove its links.</li>
  * </ul>
  */
 public final class ChainUse {
@@ -59,8 +61,8 @@ public final class ChainUse {
             return;
         }
         boolean shears = stack.is(Tags.Items.TOOLS_SHEAR);
-        boolean emptyHand = stack.isEmpty() && event.getHand() == InteractionHand.MAIN_HAND
-                && player.isSecondaryUseActive();
+        boolean emptyHand = TrainStop.isStopAction(player, stack, event.getHand())
+                && !(cart instanceof Locomotive || cart instanceof MinecartFurnace);
         if (!server || !(shears || emptyHand) || !(cart.level() instanceof ServerLevel level)) {
             return;
         }

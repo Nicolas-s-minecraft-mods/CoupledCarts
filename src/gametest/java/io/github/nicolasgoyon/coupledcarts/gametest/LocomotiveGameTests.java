@@ -120,7 +120,7 @@ public final class LocomotiveGameTests {
     }
 
     /**
-     * A lava bucket gives its fuel and the player gets the empty bucket. A chest minecart with a loot table behind
+     * A lava bucket gives its fuel, the player gets the empty bucket, and the locomotive starts. A chest minecart with a loot table behind
      * the running locomotive keeps its loot table: the mass of the train does not generate the loot.
      */
     @GameTest(template = "bench", timeoutTicks = 100, batch = "coupledcarts_rails")
@@ -140,8 +140,9 @@ public final class LocomotiveGameTests {
         player.interactOn(locomotive, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "The player does not get the empty bucket");
         helper.assertTrue(locomotive.fuel() == 20000.0, "The lava bucket gives " + locomotive.fuel() + " fuel");
+        // Fuel starts a stopped locomotive.
+        helper.assertTrue(locomotive.isRunning(), "The lava bucket does not start the locomotive");
         helper.getLevel().getServer().getPlayerList().remove(player);
-        start(helper, locomotive);
         helper.runAtTickTime(20, () -> {
             helper.assertTrue(locomotive.getX() > 5.0 + helper.absoluteVec(Vec3.ZERO).x, "The locomotive does not move");
             helper.assertTrue(wagon.getLootTable() != null, "The locomotive generates the loot of the wagon");
