@@ -1,7 +1,7 @@
 package io.github.nicolasgoyon.coupledcarts.registry;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import com.mojang.serialization.Codec;
+import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLink;
 import java.util.function.Supplier;
 import net.neoforged.bus.api.IEventBus;
