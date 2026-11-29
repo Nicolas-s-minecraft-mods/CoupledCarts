@@ -1,6 +1,6 @@
-# Railhold design
+# Coupled Carts design
 
-Railhold is a mod for Minecraft 1.21.1 (NeoForge). It adds trains of minecarts with chain links, locomotives and storage minecarts. The mod needs no other mod.
+Coupled Carts (mod id `coupledcarts`) is a mod for Minecraft 1.21.1 (NeoForge). It adds trains of minecarts with chain links, locomotives and storage minecarts. The mod needs no other mod.
 
 The rails stay vanilla. The player links minecarts with a chain to make a train. A locomotive of the mod at the front pulls the train. A vanilla furnace minecart pulls or pushes the train from any position in the train.
 
@@ -160,7 +160,7 @@ The rails stay vanilla. The player links minecarts with a chain to make a train.
 
 ## Configuration
 
-File `railhold-server.toml` in the `serverconfig` folder of each world, section `rails`. The config screen of the mod list shows the same values, in English and in French.
+File `coupledcarts-server.toml` in the `serverconfig` folder of each world, section `rails`. The config screen of the mod list shows the same values, in English and in French.
 
 | Value | Default | Meaning |
 | --- | --- | --- |
@@ -195,26 +195,24 @@ File `railhold-server.toml` in the `serverconfig` folder of each world, section 
 
 With the default values, a furnace locomotive pulls 2 full wagons up a slope of 1 block in 1. With 12 full wagons, it stops on this slope. On flat rails, its top speed is about 0.37 blocks per tick with 8 empty wagons and 0.29 with 8 full wagons. The top speed of a heavy locomotive is about 0.58 blocks per tick with 8 empty wagons and 0.55 with 8 full wagons.
 
-## Worlds of Folkhold Balance
+## Saved worlds
 
-Code: `WorldAliases`. A world of Folkhold Balance saves the items, the entities and the chain links with the namespace `folkhold_balance`. Railhold reads each of these ids as the Railhold id with the same path. Thus such a world opens with Railhold and loses nothing:
+Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeBookMixin`. A saved world can contain ids with the namespace `railhold` or `folkhold_balance`. The mod reads each of these ids as the `coupledcarts` id with the same path. Thus such a world opens with the mod and loses nothing:
 
-| Saved id | Railhold id |
+| Saved id | Id of the mod |
 | --- | --- |
-| `folkhold_balance:furnace_locomotive` (item and entity) | `railhold:furnace_locomotive` |
-| `folkhold_balance:heavy_locomotive` (item and entity) | `railhold:heavy_locomotive` |
-| `folkhold_balance:double_chest_minecart` (item and entity) | `railhold:double_chest_minecart` |
-| `folkhold_balance:shulker_box_minecart` (item and entity) | `railhold:shulker_box_minecart` |
-| `folkhold_balance:ender_chest_minecart` (item and entity) | `railhold:ender_chest_minecart` |
-| `folkhold_balance:cart_link` (data attachment of a minecart) | `railhold:cart_link` |
+| `railhold:<path>` and `folkhold_balance:<path>` of each registry entry of the mod (items, entity types, recipe serializers, data attachments) | `coupledcarts:<path>` |
+| `railhold:<path>` and `folkhold_balance:<path>` of a recipe in the recipe book of a player | `coupledcarts:<path>` |
 
-- A minecart saves its data again with the Railhold id when its chunk saves.
-- An alias applies only when the registry has no entry with the id. Do not use Railhold and the trains of Folkhold Balance in the same game: the two mods then move the same trains.
-- The config file has a new name. To keep changed values on a server, stop the server. Copy the values of the section `[rails]` of `serverconfig/folkhold_balance-server.toml` to the same section of `serverconfig/railhold-server.toml`. If this file does not exist, start the server one time with Railhold to make it.
+- The registry aliases apply to the saved items, the saved entities and the chain links. A registry gives the same entry for the saved id and for its resource key.
+- A minecart saves its data again with the `coupledcarts` id when its chunk saves.
+- An alias applies only when the registry has no entry with the id. Do not use Coupled Carts and the trains of Folkhold Balance in the same game: the two mods then move the same trains.
+- Config file: at the start of a server, when the folder `serverconfig` of the world has no file `coupledcarts-server.toml`, the mod copies `railhold-server.toml` to this name. The file `railhold-server.toml` stays. At the start of the game, the mod does the same in the folder `defaultconfigs`.
+- The file `folkhold_balance-server.toml` has other sections. To keep its changed values on a server, stop the server. Copy the values of the section `[rails]` to the same section of `serverconfig/coupledcarts-server.toml`. If this file does not exist, start the server one time with the mod to make it.
 
 ## Tests
 
-- JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
+- JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`), the driver of a train with no locomotive (`TrainPushTest`) and the copy of the config file (`ConfigFilesTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
-- GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of the worlds of Folkhold Balance (`WorldAliasGameTests`).
-- The templates are boxes of air in `src/gametest/resources/data/railhold/structure`: `bench`, `track`, `climb` and `express`.
+- GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
+- The templates are boxes of air in `src/gametest/resources/data/coupledcarts/structure`: `bench`, `track`, `climb` and `express`.
