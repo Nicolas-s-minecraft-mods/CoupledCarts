@@ -36,8 +36,10 @@ import net.minecraft.world.phys.Vec3;
  * of all the minecarts of the train. A train that waits does not move, so the fuel does not burn: the fuel burns for
  * each block that the locomotive moves.
  *
- * <p>The player adds fuel with a right click. A right click with an empty hand starts or stops the locomotive. A
- * locomotive that is stopped or has no fuel brakes with its pulling force. It continues when the player adds fuel.
+ * <p>The player adds fuel with a right click. Fuel also starts a stopped locomotive. A right click with an empty
+ * hand starts or stops the locomotive, also while the player sneaks (see {@link TrainStop}). A locomotive that is
+ * stopped or has no fuel brakes with its pulling force, and its fuel does not burn. It continues when the player adds
+ * fuel.
  */
 public abstract class Locomotive extends AbstractMinecart {
     /** The speed cap of the vanilla rails, in blocks per tick. */
@@ -268,10 +270,17 @@ public abstract class Locomotive extends AbstractMinecart {
         LocomotiveStats stats = stats();
         if (value > 0) {
             if (fuel + value > stats.fuelCapacity()) {
+                if (!running) {
+                    // Fuel starts a stopped locomotive, also when it is full.
+                    setRunning(true, player.position());
+                }
                 player.displayClientMessage(Component.translatable("coupledcarts.locomotive.full"), true);
                 return InteractionResult.CONSUME;
             }
             fuel += value;
+            if (!running) {
+                setRunning(true, player.position());
+            }
             ItemStack remainder = stack.getCraftingRemainingItem();
             if (remainder.isEmpty()) {
                 stack.consume(1, player);

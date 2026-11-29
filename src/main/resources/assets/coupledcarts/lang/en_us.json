@@ -55,5 +55,8 @@
   "coupledcarts.locomotive.furnace_fuel": "a furnace fuel",
   "coupledcarts.locomotive.heavy_fuel": "a block of coal",
   "coupledcarts.locomotive.full": "The locomotive is full of fuel.",
-  "block.coupledcarts.copper_powered_rail": "Copper Powered Rail"
+  "block.coupledcarts.copper_powered_rail": "Copper Powered Rail",
+  "coupledcarts.furnace_minecart.stopped": "The furnace minecart is stopped. The fuel does not burn.",
+  "coupledcarts.furnace_minecart.running": "The furnace minecart runs.",
+  "coupledcarts.furnace_minecart.no_fuel": "The furnace minecart has no fuel. Add coal or charcoal."
 }

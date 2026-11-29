@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.network.CoupledCartsNetwork;
 import io.github.nicolasgoyon.coupledcarts.rail.ChainUse;
 import io.github.nicolasgoyon.coupledcarts.rail.TrainChunks;
+import io.github.nicolasgoyon.coupledcarts.rail.TrainStop;
 import io.github.nicolasgoyon.coupledcarts.rail.Trains;
 import io.github.nicolasgoyon.coupledcarts.registry.ModAttachments;
 import io.github.nicolasgoyon.coupledcarts.registry.ModBlocks;
@@ -38,6 +39,8 @@ public final class CoupledCarts {
         ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
         modEventBus.addListener(CoupledCartsNetwork::register);
+        // High priority: the stop action of a furnace minecart comes before the link actions.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, TrainStop::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(ChainUse::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(ChainUse::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(ChainUse::onServerStopped);

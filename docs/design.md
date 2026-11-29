@@ -9,7 +9,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Code: `CartLinks`, `ChainUse`. The player uses the item "chain" on a first minecart, then on a second minecart. The action bar shows the first minecart. The link uses 1 chain. The chain does not start the vanilla interaction (ride, chest menu).
 - The first minecart goes in front of the second minecart. When the ends of the two minecarts do not permit this order, the second minecart goes in front.
 - A minecart has a maximum of one front link and one back link. A link cannot make a loop. The gap between the two minecarts (see "Train") must be the maximum gap or less. All the minecarts of the two trains must be loaded.
-- Shears, or an empty main hand while the player sneaks, remove the front link of a minecart. A minecart with no front link loses its back link. The chain drops. An empty hand without sneak still lets the player ride.
+- Shears, or an empty main hand while the player sneaks, remove the front link of a minecart. A minecart with no front link loses its back link. The chain drops. An empty hand without sneak still lets the player ride. On a furnace minecart or a locomotive, an empty hand while the player sneaks stops or starts the minecart (see "Stop"). Only shears remove its links.
 - Each minecart keeps its links in a data attachment: the UUID of the minecart in front and the UUID of the minecart behind. The links stay after a save and a reload of the world.
 
 ## Train
@@ -60,7 +60,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 
 - Code: `Locomotive`, `FurnaceLocomotive`, `CartItem`, `Traction`. The furnace locomotive is a minecart that pulls the minecarts behind it. Recipe: furnace minecart, 4 iron ingots and 1 piston.
 - The item and the dispenser place it on a rail as a vanilla minecart. It looks like the vanilla furnace minecart with a copper color on the furnace. The item has the icon of the furnace minecart in a copper color. It has no screen, and no player rides it.
-- The player adds a furnace fuel with a right click (1 coal = 1600 units). A lava bucket gives back the bucket. A right click with an empty hand starts or stops the locomotive. The action bar shows the state and the fuel, in blocks.
+- The player adds a furnace fuel with a right click (1 coal = 1600 units). A lava bucket gives back the bucket. A right click with an empty hand, with or without sneak, starts or stops the locomotive. Fuel also starts a stopped locomotive. The action bar shows the state and the fuel, in blocks.
 - On start, the locomotive goes away from the minecart behind it. With no minecart behind it, the locomotive goes away from the player. Then its direction follows the rails.
 - Each tick, the speed of the locomotive changes by (pull − resistance) / mass:
   - Pull: the pulling force at speed 0, less in a line to 0 at the maximum speed. A locomotive that does not run or has no fuel brakes with its pulling force.
@@ -76,6 +76,16 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Code: `HeavyLocomotive`. The heavy locomotive is a second type of locomotive, with the same rules and its own stats in the configuration. It has more pulling force and a maximum speed of 0.6 blocks per tick.
 - Recipe of the heavy locomotive: blast furnace, minecart, 2 blocks of iron and 1 piston. Its only fuel is the block of coal (16000 units). It burns 16 units for each block, thus about 1000 blocks for 1 block of coal.
 - The heavy locomotive looks like the vanilla minecart with a blast furnace in a steel color. The item has the icon of the furnace minecart in the same color.
+
+## Stop
+
+- Code: `TrainStop`, `MinecartFurnaceMixin`. The player stops a train at its destination with no redstone circuit.
+- The stop action is a right click with an empty main hand while the player sneaks. It applies to a locomotive and to a vanilla furnace minecart, also in a train. On a running minecart, it stops the minecart. On a stopped minecart, it starts the minecart again.
+- A stopped locomotive brakes with its pulling force until the train stops. Its fuel does not burn.
+- A stopped furnace minecart keeps its fuel. It has no push, and its furnace is not lit. The minecarts of its train stop at once. The minecart saves the stop with its data.
+- Fuel also starts a stopped locomotive or a stopped furnace minecart (coal or charcoal). The furnace minecart then goes away from the player, as a vanilla furnace minecart does.
+- The action bar tells the player the state, in English and in French. A furnace minecart with no fuel tells the player to add coal or charcoal.
+- A stopped train does not move, thus it makes no movement sound.
 
 ## Double chest minecart
 
@@ -228,7 +238,7 @@ Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeB
 ## Tests
 
 - JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
-- GameTest: the copper powered rail (`CopperPoweredRailGameTests`).
+- GameTest: the copper powered rail (`CopperPoweredRailGameTests`) and the stop of a train (`TrainStopGameTests`).
 - JUnit: the copy of the config file (`ConfigFilesTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
 - GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
