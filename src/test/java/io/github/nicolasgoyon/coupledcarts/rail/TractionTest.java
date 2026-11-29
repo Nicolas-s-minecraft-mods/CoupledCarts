@@ -53,6 +53,16 @@ class TractionTest {
     }
 
     @Test
+    void copperPoweredRailPushesLessThanThePoweredRail() {
+        double flat = TRACTION.resistance(0.0, Traction.RailPower.NONE);
+        assertEquals(flat - TRACTION.copperRailForce(), TRACTION.resistance(0.0, Traction.RailPower.COPPER_POWERED),
+                EPSILON);
+        assertTrue(TRACTION.resistance(0.0, Traction.RailPower.COPPER_POWERED)
+                > TRACTION.resistance(0.0, Traction.RailPower.POWERED));
+        assertTrue(TRACTION.resistance(0.0, Traction.RailPower.COPPER_POWERED) < flat);
+    }
+
+    @Test
     void speedIsBounded() {
         assertEquals(0.01, Traction.nextSpeed(0.0, 0.1, 0.0, 10.0, 0.4), EPSILON);
         assertEquals(0.4, Traction.nextSpeed(0.39, 10.0, 0.0, 1.0, 0.4), EPSILON);

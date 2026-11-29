@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.coupledcarts.rail.ShulkerMinecartItem;
 import io.github.nicolasgoyon.coupledcarts.rail.ShulkerMinecartRecipe;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -30,6 +31,8 @@ public final class ModItems {
             () -> new CartItem(ModEntities.DOUBLE_CHEST_MINECART, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<CartItem> ENDER_CHEST_MINECART = ITEMS.register("ender_chest_minecart",
             () -> new CartItem(ModEntities.ENDER_CHEST_MINECART, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<BlockItem> COPPER_POWERED_RAIL =
+            ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_POWERED_RAIL);
     public static final DeferredItem<ShulkerMinecartItem> SHULKER_BOX_MINECART = ITEMS.register("shulker_box_minecart",
             () -> new ShulkerMinecartItem(ModEntities.SHULKER_BOX_MINECART, new Item.Properties().stacksTo(1)));
 
@@ -53,7 +56,11 @@ public final class ModItems {
     }
 
     private static void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
+            event.accept(COPPER_POWERED_RAIL);
+        }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(COPPER_POWERED_RAIL);
             event.accept(FURNACE_LOCOMOTIVE);
             event.accept(HEAVY_LOCOMOTIVE);
             event.accept(DOUBLE_CHEST_MINECART);

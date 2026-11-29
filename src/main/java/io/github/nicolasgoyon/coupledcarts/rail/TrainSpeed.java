@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.coupledcarts.rail;
 
+import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -23,9 +24,10 @@ import net.minecraft.world.level.block.state.properties.RailShape;
  * the locomotive. Else the cap is {@code curveSpeed}: the vanilla regime.
  *
  * <p>The mixin of {@link AbstractMinecart#getMaxSpeedWithRail()} gives this cap to each minecart of the train, only on
- * the vanilla rails (blocks of the namespace {@code minecraft}). On a rail of another mod, the cap is the lower value
- * of the cap of the train and the cap of the rail and the minecart. Only vanilla rails count as straight and flat. A
- * minecart that is not in a train with a locomotive keeps the vanilla cap.
+ * the vanilla rails (blocks of the namespace {@code minecraft}). On another rail, the cap is the lower value of the
+ * cap of the train and the cap of the rail and the minecart. Thus the copper powered rail keeps its lower cap. Only
+ * the rails of the namespaces {@code minecraft} and {@code coupledcarts} count as straight and flat. A minecart that
+ * is not in a train with a locomotive keeps the vanilla cap.
  */
 public final class TrainSpeed {
     /** The cap of each minecart and the game time of the tick that set it. Only the server thread uses it. */
@@ -53,7 +55,8 @@ public final class TrainSpeed {
      *   <li>A vanilla rail: the cap of the train, half in water as for the vanilla rails. The cap of the minecart
      *       ({@code getCurrentCartSpeedCapOnRail}) stays a limit, except for the vanilla furnace minecart: its cap of
      *       0.2 would stop the train.</li>
-     *   <li>A rail of another mod: the lower value of the vanilla cap and the cap of the train.</li>
+     *   <li>Another rail, for example the copper powered rail: the lower value of the vanilla cap and the cap of the
+     *       train.</li>
      * </ul>
      *
      * @param vanilla the vanilla cap of the minecart
@@ -79,11 +82,18 @@ public final class TrainSpeed {
                 && BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("minecraft");
     }
 
+    /** Tells if a block is a rail of the namespace {@code minecraft} or of this mod. */
+    private static boolean isKnownRail(BlockState state) {
+        return state.getBlock() instanceof BaseRailBlock
+                && (isVanillaRail(state) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace()
+                        .equals(CoupledCarts.MOD_ID));
+    }
+
     /**
      * Tells if the rails in front of a minecart are straight and flat: the rail under the minecart and the rails in
-     * the next blocks along the direction of travel are vanilla rails with the same straight shape. A curve, a slope,
-     * a block with no rail, a rail of another mod and a chunk that is not loaded and complete give false. The check does not load
-     * chunks.
+     * the next blocks along the direction of travel are rails of the namespace {@code minecraft} or of this mod, with
+     * the same straight shape. A curve, a slope, a block with no rail, a rail of another mod and a chunk that is not
+     * loaded and complete give false. The check does not load chunks.
      *
      * @param dirX   the X part of the direction of travel
      * @param dirZ   the Z part of the direction of travel
@@ -106,7 +116,7 @@ public final class TrainSpeed {
                 return false;
             }
             BlockState state = level.getBlockState(pos);
-            if (!isVanillaRail(state) || ((BaseRailBlock) state.getBlock()).getRailDirection(state, level, pos, cart)
+            if (!isKnownRail(state) || ((BaseRailBlock) state.getBlock()).getRailDirection(state, level, pos, cart)
                     != shape) {
                 return false;
             }

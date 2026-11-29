@@ -17,6 +17,8 @@
   "coupledcarts.configuration.slopeForce": "Force of a slope",
   "coupledcarts.configuration.poweredRailForce": "Push of a powered rail",
   "coupledcarts.configuration.brakeForce": "Brake of an unpowered powered rail",
+  "coupledcarts.configuration.copperRailForce": "Push of a copper powered rail",
+  "coupledcarts.configuration.copperRailMaxSpeed": "Speed cap on a copper powered rail",
   "coupledcarts.configuration.furnaceLocomotive": "Furnace locomotive",
   "coupledcarts.configuration.maxSpeed": "Maximum speed",
   "coupledcarts.configuration.pullingForce": "Pulling force",
@@ -52,5 +54,6 @@
   "coupledcarts.locomotive.no_fuel": "The locomotive has no fuel. Add %s.",
   "coupledcarts.locomotive.furnace_fuel": "a furnace fuel",
   "coupledcarts.locomotive.heavy_fuel": "a block of coal",
-  "coupledcarts.locomotive.full": "The locomotive is full of fuel."
+  "coupledcarts.locomotive.full": "The locomotive is full of fuel.",
+  "block.coupledcarts.copper_powered_rail": "Copper Powered Rail"
 }

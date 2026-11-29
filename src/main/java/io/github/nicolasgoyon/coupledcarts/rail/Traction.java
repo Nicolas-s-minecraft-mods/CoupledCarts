@@ -15,12 +15,13 @@ package io.github.nicolasgoyon.coupledcarts.rail;
  * @param slopeForce       the force of a slope of 1 block in 1, for each unit of mass
  * @param poweredRailForce the push of a powered rail that has power, for each unit of mass
  * @param brakeForce       the brake of a powered rail that has no power, for each unit of mass
+ * @param copperRailForce  the push of a copper powered rail that has power, for each unit of mass
  */
 public record Traction(double wagonMass, double cargoMass, double friction, double slopeForce,
-                       double poweredRailForce, double brakeForce) {
+                       double poweredRailForce, double brakeForce, double copperRailForce) {
 
     /** The default values. The configuration uses them as its defaults. */
-    public static final Traction DEFAULTS = new Traction(1.0, 3.0, 0.001, 0.0078125, 0.06, 0.5);
+    public static final Traction DEFAULTS = new Traction(1.0, 3.0, 0.001, 0.0078125, 0.06, 0.5, 0.03);
 
     /** The effect of a powered rail. */
     public enum RailPower {
@@ -28,7 +29,9 @@ public record Traction(double wagonMass, double cargoMass, double friction, doub
         NONE,
         /** A powered rail with power: it pushes. */
         POWERED,
-        /** A powered rail with no power: it brakes. */
+        /** A copper powered rail with power: it pushes less than a powered rail. */
+        COPPER_POWERED,
+        /** A powered rail or a copper powered rail with no power: it brakes. */
         UNPOWERED
     }
 
@@ -72,6 +75,7 @@ public record Traction(double wagonMass, double cargoMass, double friction, doub
         return switch (power) {
             case NONE -> force;
             case POWERED -> force - poweredRailForce;
+            case COPPER_POWERED -> force - copperRailForce;
             case UNPOWERED -> force + brakeForce;
         };
     }

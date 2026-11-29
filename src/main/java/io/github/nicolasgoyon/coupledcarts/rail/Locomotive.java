@@ -220,8 +220,12 @@ public abstract class Locomotive extends AbstractMinecart {
         };
         Traction.RailPower power = Traction.RailPower.NONE;
         if (rail instanceof PoweredRailBlock powered && !powered.isActivatorRail()) {
-            power = state.getValue(PoweredRailBlock.POWERED) ? Traction.RailPower.POWERED
-                    : Traction.RailPower.UNPOWERED;
+            if (!state.getValue(PoweredRailBlock.POWERED)) {
+                power = Traction.RailPower.UNPOWERED;
+            } else {
+                power = rail instanceof CopperPoweredRailBlock ? Traction.RailPower.COPPER_POWERED
+                        : Traction.RailPower.POWERED;
+            }
         }
         return traction.resistance(uphill, power);
     }

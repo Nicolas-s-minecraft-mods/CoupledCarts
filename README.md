@@ -12,11 +12,12 @@ NeoForge mod: trains of minecarts with chain links, locomotives and storage mine
 
 ## State
 
-The rails stay vanilla. The player links minecarts with a chain to make a train:
+The player links minecarts with a chain to make a train:
 
 - **Chain links**: a chain links two minecarts. The train moves as one unit, and the minecarts do not push each other.
 - **Furnace locomotive** and **heavy locomotive**: they pull the train with a force, a mass and a fuel. The heavy locomotive is faster and burns blocks of coal. The action bar shows the fuel.
 - **Storage minecarts**: the double chest minecart (54 slots), the shulker box minecart (keeps its items when it breaks) and the ender chest minecart.
+- **Copper powered rail**: a powered rail with a lower push and a lower top speed. Two recipes: 6 rails from copper ingots, or 1 rail and 1 copper ingot.
 - **Speed**: a train slows down before a curve or a slope, so that it does not leave the rails.
 - **Chunk loading** (option, off by default): a locomotive that moves loads the chunks of its train and the chunks in front of it. It burns more fuel.
 

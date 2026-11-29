@@ -17,6 +17,8 @@
   "coupledcarts.configuration.slopeForce": "Force d'une pente",
   "coupledcarts.configuration.poweredRailForce": "Poussée d'un rail de propulsion",
   "coupledcarts.configuration.brakeForce": "Freinage d'un rail de propulsion non alimenté",
+  "coupledcarts.configuration.copperRailForce": "Poussée d'un rail de propulsion en cuivre",
+  "coupledcarts.configuration.copperRailMaxSpeed": "Vitesse maximale sur un rail de propulsion en cuivre",
   "coupledcarts.configuration.furnaceLocomotive": "Locomotive à four",
   "coupledcarts.configuration.maxSpeed": "Vitesse maximale",
   "coupledcarts.configuration.pullingForce": "Force de traction",
@@ -52,5 +54,6 @@
   "coupledcarts.locomotive.no_fuel": "La locomotive n'a pas de combustible. Ajoutez %s.",
   "coupledcarts.locomotive.furnace_fuel": "un combustible de four",
   "coupledcarts.locomotive.heavy_fuel": "un bloc de charbon",
-  "coupledcarts.locomotive.full": "La locomotive est pleine de combustible."
+  "coupledcarts.locomotive.full": "La locomotive est pleine de combustible.",
+  "block.coupledcarts.copper_powered_rail": "Rail de propulsion en cuivre"
 }
