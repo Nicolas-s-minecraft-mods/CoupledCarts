@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * the name of its config file (see {@link ConfigFiles}).
  */
 @Mixin(ServerLifecycleHooks.class)
-// Mixin calls the injected method.
-@SuppressWarnings("UnusedMethod")
+// Mixin calls the injected method and gives it the callback info.
+@SuppressWarnings({"UnusedMethod", "UnusedVariable"})
 abstract class ServerLifecycleHooksMixin {
     @Inject(method = "handleServerAboutToStart", at = @At("HEAD"))
     private static void coupledcarts$copySavedConfig(MinecraftServer server, CallbackInfo info) {
