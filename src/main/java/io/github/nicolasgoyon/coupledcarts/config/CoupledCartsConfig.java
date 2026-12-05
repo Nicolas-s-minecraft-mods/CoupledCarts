@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.coupledcarts.config;
 
 import io.github.nicolasgoyon.coupledcarts.rail.Coupling;
+import io.github.nicolasgoyon.coupledcarts.rail.FurnaceMinecarts;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
 import io.github.nicolasgoyon.coupledcarts.rail.LocomotiveStats;
 import io.github.nicolasgoyon.coupledcarts.rail.Traction;
@@ -33,6 +34,8 @@ public final class CoupledCartsConfig {
     public static final ModConfigSpec.IntValue LOOK_AHEAD;
     public static final ModConfigSpec.BooleanValue TRAIN_LOAD_CHUNKS;
     public static final ModConfigSpec.IntValue TRAIN_MAX_LOADING;
+    public static final ModConfigSpec.DoubleValue FURNACE_MINECART_MAX_SPEED;
+    public static final ModConfigSpec.DoubleValue FURNACE_MINECART_ACCELERATION;
     private static final LocomotiveValues FURNACE;
     private static final LocomotiveValues HEAVY;
 
@@ -137,6 +140,25 @@ public final class CoupledCartsConfig {
                         "the players and all the dimensions. First come, first served.")
                 .translation(KEY_PREFIX + "maxLoadingTrains")
                 .defineInRange("maxLoadingTrains", 8, 1, 64);
+        builder.comment("The vanilla furnace minecart: tier 1 of the train speeds. The furnace locomotive is tier 2, the",
+                        "heavy locomotive is tier 3. The tiers are different only in their acceleration and their",
+                        "maximum speed.")
+                .translation(KEY_PREFIX + "furnaceMinecart")
+                .push("furnaceMinecart");
+        FURNACE_MINECART_MAX_SPEED = builder
+                .comment("Largest speed in blocks per tick of a vanilla furnace minecart with fuel, "
+                                + Locomotive.RAIL_SPEED_CAP + " at most.",
+                        "The vanilla furnace minecart has a speed of 0.2.")
+                .translation(KEY_PREFIX + "maxSpeed")
+                .defineInRange("maxSpeed", FurnaceMinecarts.DEFAULTS.maxSpeed(), 0.01, Locomotive.RAIL_SPEED_CAP);
+        FURNACE_MINECART_ACCELERATION = builder
+                .comment("Speed in blocks per tick that a vanilla furnace minecart with fuel gets each tick until it",
+                        "is at its maximum speed. The number of minecarts in the train and their cargo do not change",
+                        "the acceleration or the speed.")
+                .translation(KEY_PREFIX + "acceleration")
+                .defineInRange("acceleration", FurnaceMinecarts.DEFAULTS.acceleration(), 0.001,
+                        Locomotive.RAIL_SPEED_CAP);
+        builder.pop();
         FURNACE = locomotive(builder, "furnaceLocomotive", "The furnace locomotive. It burns the fuels of the furnace.",
                 LocomotiveStats.FURNACE_DEFAULTS, Locomotive.RAIL_SPEED_CAP, "200 blocks for 1 coal");
         HEAVY = locomotive(builder, "heavyLocomotive", "The heavy locomotive. It burns blocks of coal.",
@@ -162,6 +184,16 @@ public final class CoupledCartsConfig {
     /** The effect of the powered rails on the trains, from the values of the section {@code rails}. */
     public static Traction traction() {
         return new Traction(POWERED_RAIL_FORCE.get(), BRAKE_FORCE.get(), COPPER_RAIL_FORCE.get());
+    }
+
+    /**
+     * The movement of the vanilla furnace minecart, from the section {@code rails.furnaceMinecart}. Before the server
+     * loads the configuration, the default values.
+     */
+    public static FurnaceMinecarts.Stats furnaceMinecart() {
+        return SPEC.isLoaded()
+                ? new FurnaceMinecarts.Stats(FURNACE_MINECART_MAX_SPEED.get(), FURNACE_MINECART_ACCELERATION.get())
+                : FurnaceMinecarts.DEFAULTS;
     }
 
     /** The stats of the furnace locomotive, from the section {@code rails.furnaceLocomotive}. */

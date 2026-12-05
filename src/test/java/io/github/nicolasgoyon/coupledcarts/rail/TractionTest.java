@@ -24,6 +24,13 @@ class TractionTest {
     }
 
     @Test
+    void tiersAreDifferentInAccelerationAndMaximumSpeed() {
+        FurnaceMinecarts.Stats tier1 = FurnaceMinecarts.DEFAULTS;
+        assertTrue(tier1.maxSpeed() < FURNACE.maxSpeed() && FURNACE.maxSpeed() < HEAVY.maxSpeed());
+        assertTrue(tier1.acceleration() < FURNACE.acceleration() && FURNACE.acceleration() < HEAVY.acceleration());
+    }
+
+    @Test
     void railsChangeTheSpeed() {
         assertEquals(0.0, TRACTION.railForce(Traction.RailPower.NONE), EPSILON);
         assertEquals(TRACTION.poweredRailForce(), TRACTION.railForce(Traction.RailPower.POWERED), EPSILON);

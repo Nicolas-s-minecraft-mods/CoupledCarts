@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.toml.TomlFormat;
+import io.github.nicolasgoyon.coupledcarts.rail.FurnaceMinecarts;
 import io.github.nicolasgoyon.coupledcarts.rail.LocomotiveStats;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,7 +23,8 @@ class CoupledCartsConfigTest {
 
     /**
      * The server config file of version 0.5.2 loads. The correction removes the keys that have no effect, adds the
-     * acceleration of each locomotive with its default value, and keeps the other values of the file.
+     * acceleration of each locomotive and the section of the furnace minecart with their default values, and keeps the
+     * other values of the file.
      */
     @Test
     void configFileOfVersion052Loads() throws IOException {
@@ -47,6 +49,9 @@ class CoupledCartsConfigTest {
                 config.<Double>get("rails.furnaceLocomotive.acceleration"));
         assertEquals(LocomotiveStats.HEAVY_DEFAULTS.acceleration(),
                 config.<Double>get("rails.heavyLocomotive.acceleration"));
+        assertEquals(FurnaceMinecarts.DEFAULTS.maxSpeed(), config.<Double>get("rails.furnaceMinecart.maxSpeed"));
+        assertEquals(FurnaceMinecarts.DEFAULTS.acceleration(),
+                config.<Double>get("rails.furnaceMinecart.acceleration"));
         assertEquals(20, config.<Integer>get("rails.maxCarts"));
         assertEquals(0.35, config.<Double>get("rails.furnaceLocomotive.maxSpeed"));
     }

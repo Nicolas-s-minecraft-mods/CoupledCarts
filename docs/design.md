@@ -78,6 +78,20 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Recipe of the heavy locomotive: blast furnace, minecart, 2 blocks of iron and 1 piston. Its only fuel is the block of coal (16000 units). It burns 16 units for each block, thus about 1000 blocks for 1 block of coal.
 - The heavy locomotive looks like the vanilla minecart with a blast furnace in a steel color. The item has the icon of the furnace minecart in the same color.
 
+## Speed tiers
+
+- Code: `FurnaceMinecarts`, `MinecartFurnaceMixin`, `LocomotiveStats`. Three minecarts pull trains. They are different only in their acceleration and their maximum speed:
+
+| Tier | Minecart | `acceleration` | `maxSpeed` |
+| --- | --- | --- | --- |
+| 1 | Vanilla furnace minecart (`furnaceMinecart`) | 0.01 | 0.2 |
+| 2 | Furnace locomotive (`furnaceLocomotive`) | 0.02 | 0.4 |
+| 3 | Heavy locomotive (`heavyLocomotive`) | 0.04 | 0.6 |
+
+- The values are in blocks per tick. The configuration gives each value.
+- Each tier gets its maximum speed with all the trains up to `maxCarts` minecarts, empty or full.
+- The vanilla push moves a furnace minecart with fuel. On the server, the speed cap of the furnace minecart on the rails increases by its `acceleration` each tick, up to its `maxSpeed`. The cap starts again from 0 when the minecart has no push or does not move in a tick. A stopped furnace minecart has no push.
+
 ## Stop
 
 - Code: `TrainStop`, `MinecartFurnaceMixin`. The player stops a train at its destination with no redstone circuit.
@@ -204,6 +218,8 @@ File `coupledcarts-server.toml` in the `serverconfig` folder of each world, sect
 | `lookAhead` | 3 | Number of blocks that each minecart of a train with a locomotive examines in front of it |
 | `loadChunks` | false | A locomotive that runs, has fuel and moves loads the chunks of its train and the chunks 32 blocks in front of it |
 | `maxLoadingTrains` | 8 | Largest number of locomotives on the whole server that load chunks at the same time |
+| `furnaceMinecart.maxSpeed` | 0.2 | Largest speed of a vanilla furnace minecart with fuel, in blocks per tick (0.4 at most) |
+| `furnaceMinecart.acceleration` | 0.01 | Speed that a vanilla furnace minecart with fuel gets each tick, in blocks per tick |
 | `furnaceLocomotive.maxSpeed` | 0.4 | Largest speed on straight and flat rails, in blocks per tick (0.4 at most) |
 | `furnaceLocomotive.acceleration` | 0.02 | Speed that the locomotive gets each tick, in blocks per tick. A stopped locomotive brakes with the same value |
 | `furnaceLocomotive.fuelCapacity` | 32000 | Largest quantity of fuel (1 coal = 1600) |
@@ -236,6 +252,8 @@ Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeB
 
 - JUnit (`src/test`): the chain (`CouplingTest`), the speed of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
 - GameTest: the copper powered rail (`CopperPoweredRailGameTests`) and the stop of a train (`TrainStopGameTests`).
+- JUnit: the speed cap of the vanilla furnace minecart (`FurnaceMinecartsTest`).
+- GameTest: the vanilla furnace minecart, its train and the stop action through the network handler of the server (`FurnaceMinecartGameTests`).
 - JUnit: the copy of the config file (`ConfigFilesTest`) and the correction of a config file with keys that the mod does not use (`CoupledCartsConfigTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
 - GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
