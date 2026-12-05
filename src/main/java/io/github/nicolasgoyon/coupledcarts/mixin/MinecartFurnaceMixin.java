@@ -21,9 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>A stopped furnace minecart (see {@link TrainStop}) has no push, and its fuel does not burn. During the tick,
  *       the fuel is 0: the vanilla tick then removes the push and shows an unlit furnace. At the end of the tick, the
  *       fuel comes back.</li>
- *   <li>A furnace minecart with a push sets its speed at the end of its tick (see {@link FurnaceMinecarts}). Its speed
- *       cap on the rails is {@code maxSpeed} of the section {@code furnaceMinecart}, and the vanilla slope does not
- *       change its speed.</li>
+ *   <li>On the server, the speed cap of the minecart on the rails increases by its acceleration each tick, up to its
+ *       maximum speed (see {@link FurnaceMinecarts}).</li>
  * </ul>
  */
 @Mixin(MinecartFurnace.class)
@@ -39,6 +38,14 @@ abstract class MinecartFurnaceMixin extends AbstractMinecart {
     /** The fuel during the tick of a stopped furnace minecart, or -1. */
     @Unique
     private int coupledcarts$keptFuel = -1;
+    /** The speed cap on the rails in this tick, on the server, in blocks per tick. */
+    @Unique
+    private double coupledcarts$cap;
+    /** The position at the start of the last tick, on the server, or NaN. */
+    @Unique
+    private double coupledcarts$lastX = Double.NaN;
+    @Unique
+    private double coupledcarts$lastZ = Double.NaN;
 
     private MinecartFurnaceMixin(EntityType<?> type, Level level) {
         super(type, level);
@@ -47,12 +54,22 @@ abstract class MinecartFurnaceMixin extends AbstractMinecart {
     @Inject(method = "tick", at = @At("HEAD"))
     private void coupledcarts$stopBeforeTick(CallbackInfo info) {
         MinecartFurnace furnace = (MinecartFurnace) (Object) this;
-        if (!furnace.level().isClientSide() && TrainStop.isStopped(furnace)) {
+        if (furnace.level().isClientSide()) {
+            return;
+        }
+        if (TrainStop.isStopped(furnace)) {
             coupledcarts$keptFuel = fuel;
             fuel = 0;
             xPush = 0.0;
             zPush = 0.0;
         }
+        // The movement of the last tick, with the corrections of the train.
+        double dx = furnace.getX() - coupledcarts$lastX;
+        double dz = furnace.getZ() - coupledcarts$lastZ;
+        coupledcarts$lastX = furnace.getX();
+        coupledcarts$lastZ = furnace.getZ();
+        coupledcarts$cap = FurnaceMinecarts.nextCap(coupledcarts$cap, FurnaceMinecarts.isPushed(furnace),
+                dx * dx + dz * dz, CoupledCartsConfig.furnaceMinecart());
     }
 
     @Inject(method = "tick", at = @At("RETURN"))
@@ -60,20 +77,16 @@ abstract class MinecartFurnaceMixin extends AbstractMinecart {
         if (coupledcarts$keptFuel >= 0) {
             fuel = coupledcarts$keptFuel;
             coupledcarts$keptFuel = -1;
-        } else if (!level().isClientSide() && !isRemoved()) {
-            FurnaceMinecarts.drive((MinecartFurnace) (Object) this);
         }
     }
 
-    /** The speed cap on the rails: {@code maxSpeed} of the section {@code furnaceMinecart}. */
+    /**
+     * The speed cap on the rails. On the server, the cap of the acceleration. On the client, {@code maxSpeed} of the
+     * section {@code furnaceMinecart}.
+     */
     @Override
     public float getCurrentCartSpeedCapOnRail() {
-        return (float) CoupledCartsConfig.furnaceMinecart().maxSpeed();
-    }
-
-    /** A furnace minecart with a push sets its own speed: no vanilla slope. */
-    @Override
-    public double getSlopeAdjustment() {
-        return FurnaceMinecarts.isPushed((MinecartFurnace) (Object) this) ? 0.0 : super.getSlopeAdjustment();
+        double max = CoupledCartsConfig.furnaceMinecart().maxSpeed();
+        return (float) (level().isClientSide() ? max : Math.min(max, coupledcarts$cap));
     }
 }

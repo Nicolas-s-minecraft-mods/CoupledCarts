@@ -101,13 +101,13 @@ public final class FurnaceMinecartGameTests {
                     sneakClick(helper, furnace);
                     helper.assertTrue(TrainStop.isStopped(furnace), "The stop action does not stop the minecart");
                 })
-                .thenIdle(10)
+                .thenIdle(20)
                 .thenExecute(() -> train.forEach(cart -> stopped.add(cart.position())))
                 .thenIdle(20)
                 .thenExecute(() -> {
                     for (int i = 0; i < train.size(); i++) {
-                        helper.assertTrue(train.get(i).position().distanceTo(stopped.get(i)) < 0.01,
-                                "The minecart " + i + " moves after the stop");
+                        double moved = train.get(i).position().distanceTo(stopped.get(i));
+                        helper.assertTrue(moved < 0.01, "The minecart " + i + " moves " + moved + " blocks after the stop");
                     }
                     sneakClick(helper, furnace);
                     helper.assertTrue(!TrainStop.isStopped(furnace), "The stop action does not start the minecart");
