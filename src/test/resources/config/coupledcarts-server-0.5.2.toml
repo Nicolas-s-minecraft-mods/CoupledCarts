@@ -1,38 +1,38 @@
 #Trains: minecarts that a chain links.
 [rails]
-	bufferGap = 0.15
-	restGap = 0.2
-	maxGap = 1.25
-	breakGap = 2.75
-	breakTicks = 40
-	stiffness = 0.15
-	damping = 0.3
-	maxCarts = 20
-	wagonMass = 1.0
-	cargoMass = 3.0
-	friction = 0.001
-	slopeForce = 0.0078125
-	poweredRailForce = 0.06
-	brakeForce = 0.5
-	copperRailForce = 0.03
-	copperRailMaxSpeed = 0.25
-	curveSpeed = 0.4
-	lookAhead = 3
-	loadChunks = false
-	maxLoadingTrains = 8
+    bufferGap = 0.15
+    restGap = 0.2
+    maxGap = 1.25
+    breakGap = 2.75
+    breakTicks = 40
+    stiffness = 0.15
+    damping = 0.3
+    maxCarts = 20
+    wagonMass = 1.0
+    cargoMass = 3.0
+    friction = 0.001
+    slopeForce = 0.0078125
+    poweredRailForce = 0.06
+    brakeForce = 0.5
+    copperRailForce = 0.03
+    copperRailMaxSpeed = 0.25
+    curveSpeed = 0.4
+    lookAhead = 3
+    loadChunks = false
+    maxLoadingTrains = 8
 
-	#The furnace locomotive. It burns the fuels of the furnace.
-	[rails.furnaceLocomotive]
-		maxSpeed = 0.35
-		pullingForce = 0.12
-		mass = 2.0
-		fuelCapacity = 32000
-		fuelPerBlock = 8.0
+    #The furnace locomotive. It burns the fuels of the furnace.
+    [rails.furnaceLocomotive]
+        maxSpeed = 0.35
+        pullingForce = 0.12
+        mass = 2.0
+        fuelCapacity = 32000
+        fuelPerBlock = 8.0
 
-	#The heavy locomotive. It burns blocks of coal.
-	[rails.heavyLocomotive]
-		maxSpeed = 0.6
-		pullingForce = 0.4
-		mass = 4.0
-		fuelCapacity = 160000
-		fuelPerBlock = 16.0
+    #The heavy locomotive. It burns blocks of coal.
+    [rails.heavyLocomotive]
+        maxSpeed = 0.6
+        pullingForce = 0.4
+        mass = 4.0
+        fuelCapacity = 160000
+        fuelPerBlock = 16.0
