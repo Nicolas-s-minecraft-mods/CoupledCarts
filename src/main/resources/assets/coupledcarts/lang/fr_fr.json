@@ -15,6 +15,7 @@
   "coupledcarts.configuration.brakeForce": "Freinage d'un rail de propulsion non alimenté",
   "coupledcarts.configuration.copperRailForce": "Poussée d'un rail de propulsion en cuivre",
   "coupledcarts.configuration.copperRailMaxSpeed": "Vitesse maximale sur un rail de propulsion en cuivre",
+  "coupledcarts.configuration.furnaceMinecart": "Wagonnet motorisé",
   "coupledcarts.configuration.furnaceLocomotive": "Locomotive à four",
   "coupledcarts.configuration.maxSpeed": "Vitesse maximale",
   "coupledcarts.configuration.acceleration": "Accélération",

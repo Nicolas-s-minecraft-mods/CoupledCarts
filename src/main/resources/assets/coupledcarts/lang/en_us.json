@@ -15,6 +15,7 @@
   "coupledcarts.configuration.brakeForce": "Brake of an unpowered powered rail",
   "coupledcarts.configuration.copperRailForce": "Push of a copper powered rail",
   "coupledcarts.configuration.copperRailMaxSpeed": "Speed cap on a copper powered rail",
+  "coupledcarts.configuration.furnaceMinecart": "Furnace minecart",
   "coupledcarts.configuration.furnaceLocomotive": "Furnace locomotive",
   "coupledcarts.configuration.maxSpeed": "Maximum speed",
   "coupledcarts.configuration.acceleration": "Acceleration",
