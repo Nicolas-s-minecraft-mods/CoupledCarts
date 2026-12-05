@@ -4,10 +4,13 @@ import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
 import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
+import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
+import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
 import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *
  * <p>Template {@code coupledcarts:climb}: 48 × 16 × 5 blocks of
  * air. The test builds flat rails at y = 1 from x = 1 to x = 29, then a slope of 1 block in 1 that goes up 12 blocks
- * to the east, then flat rails at y = 13.
+ * to the east, then flat rails at y = 13. Template {@code coupledcarts:express}: 48 × 5 × 48 blocks of air.
  */
 @GameTestHolder(CoupledCarts.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -58,25 +61,69 @@ public final class LocomotiveGameTests {
         });
     }
 
-    /** A locomotive with 12 full wagons stops on the slope and does not slide back. */
-    @GameTest(template = "climb", timeoutTicks = 500, batch = "coupledcarts_rails")
-    public static void twelveFullWagonsStopOnTheSlope(GameTestHelper helper) {
+    /**
+     * A furnace locomotive with the largest train of full wagons goes up the slope and does not slide back. On the
+     * slope, it gets the speed cap of the slope.
+     */
+    @GameTest(template = "climb", timeoutTicks = 400, batch = "coupledcarts_rails")
+    public static void largestFullTrainClimbsTheSlope(GameTestHelper helper) {
         climbTrack(helper);
-        List<AbstractMinecart> train = train(helper, 28.5, CLIMB_Z, 12, true);
+        List<AbstractMinecart> train = train(helper, 24.5, CLIMB_Z, largestWagonCount(), true);
         Locomotive locomotive = (Locomotive) train.get(0);
         start(helper, locomotive);
-        AtomicReference<Double> farthest = new AtomicReference<>(locomotive.getX());
-        helper.onEachTick(() -> farthest.set(Math.max(farthest.get(), locomotive.getX())));
+        double bottom = helper.absoluteVec(new Vec3(0, 1, 0)).y;
         double top = helper.absoluteVec(new Vec3(0, SLOPE_HEIGHT + 1, 0)).y;
-        double slopeStart = helper.absoluteVec(new Vec3(SLOPE_X, 0, 0)).x;
-        helper.runAtTickTime(400, () -> {
-            helper.assertTrue(locomotive.getX() > slopeStart, "The locomotive does not reach the slope");
-            helper.assertTrue(locomotive.getY() < top, "The locomotive reaches the top of the slope");
-            helper.assertTrue(locomotive.getDeltaMovement().horizontalDistance() < 1.0E-6,
-                    "The locomotive does not stop");
+        AtomicReference<Double> farthest = new AtomicReference<>(locomotive.getX());
+        AtomicReference<Double> fastest = new AtomicReference<>(0.0);
+        AtomicReference<Vec3> last = new AtomicReference<>(locomotive.position());
+        helper.onEachTick(() -> {
+            farthest.set(Math.max(farthest.get(), locomotive.getX()));
+            Vec3 position = locomotive.position();
+            if (position.y > bottom + 1.0 && last.get().y > bottom + 1.0 && position.y < top) {
+                fastest.set(Math.max(fastest.get(), position.subtract(last.get()).horizontalDistance()));
+            }
+            last.set(position);
+        });
+        double cap = Math.min(locomotive.stats().maxSpeed(), CoupledCartsConfig.CURVE_SPEED.get());
+        helper.succeedWhen(() -> {
             helper.assertTrue(locomotive.getX() > farthest.get() - 0.2, "The train slides back");
+            helper.assertTrue(locomotive.getY() >= top, "The locomotive is at y " + locomotive.getY());
+            helper.assertTrue(fastest.get() >= 0.97 * cap,
+                    "The speed on the slope is " + fastest.get() + ", the cap is " + cap);
+            assertTrainLinked(helper, train);
             clear(helper, train);
-            helper.succeed();
+        });
+    }
+
+    /**
+     * A furnace locomotive with the largest train of full wagons gets its maximum speed on flat rails in a limited
+     * time, and never goes faster. The train stays linked.
+     */
+    @GameTest(template = "express", timeoutTicks = 100, batch = "coupledcarts_rails")
+    public static void largestFullTrainGetsTheMaximumSpeed(GameTestHelper helper) {
+        TrainGameTests.floor(helper, 48, 5);
+        for (int x = 1; x < 47; x++) {
+            TrainGameTests.rail(helper, x, CLIMB_Z, RailShape.EAST_WEST);
+        }
+        TrainGameTests.fixRails(helper);
+        List<AbstractMinecart> train = train(helper, 24.5, CLIMB_Z, largestWagonCount(), true);
+        Locomotive locomotive = (Locomotive) train.get(0);
+        double maxSpeed = locomotive.stats().maxSpeed();
+        AtomicReference<Double> fastest = new AtomicReference<>(0.0);
+        AtomicReference<Vec3> last = new AtomicReference<>(locomotive.position());
+        helper.onEachTick(() -> {
+            fastest.set(Math.max(fastest.get(), locomotive.position().subtract(last.get()).horizontalDistance()));
+            last.set(locomotive.position());
+        });
+        start(helper, locomotive);
+        double startX = train.get(train.size() - 1).getX();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(fastest.get() <= maxSpeed + 1.0E-6, "The speed is " + fastest.get());
+            helper.assertTrue(fastest.get() >= 0.97 * maxSpeed,
+                    "The largest speed is " + fastest.get() + ", the maximum speed is " + maxSpeed);
+            helper.assertTrue(train.get(train.size() - 1).getX() > startX + 2.0, "The last wagon does not move");
+            assertTrainLinked(helper, train);
+            clear(helper, train);
         });
     }
 
@@ -121,7 +168,7 @@ public final class LocomotiveGameTests {
 
     /**
      * A lava bucket gives its fuel, the player gets the empty bucket, and the locomotive starts. A chest minecart with a loot table behind
-     * the running locomotive keeps its loot table: the mass of the train does not generate the loot.
+     * the running locomotive keeps its loot table: the locomotive does not generate the loot.
      */
     @GameTest(template = "bench", timeoutTicks = 100, batch = "coupledcarts_rails")
     public static void lavaBucketAndLootWagon(GameTestHelper helper) {
@@ -152,9 +199,12 @@ public final class LocomotiveGameTests {
         });
     }
 
-    /** A locomotive with 8 empty wagons goes farther in 60 ticks than a locomotive with 8 full wagons. */
+    /**
+     * A locomotive with 8 full wagons goes as far in 60 ticks as a locomotive with 8 empty wagons: the cargo does not
+     * change the speed.
+     */
     @GameTest(template = "track", timeoutTicks = 200, batch = "coupledcarts_rails")
-    public static void emptyTrainIsFasterThanFullTrain(GameTestHelper helper) {
+    public static void fullTrainIsAsFastAsEmptyTrain(GameTestHelper helper) {
         TrainGameTests.floor(helper, 32, 32);
         for (int x = 1; x < 31; x++) {
             TrainGameTests.rail(helper, x, 2, RailShape.EAST_WEST);
@@ -169,13 +219,26 @@ public final class LocomotiveGameTests {
         helper.runAtTickTime(60, () -> {
             double emptyDistance = empty.get(0).getX() - startX;
             double fullDistance = full.get(0).getX() - startX;
-            helper.assertTrue(emptyDistance > fullDistance + 1.0,
+            helper.assertTrue(Math.abs(emptyDistance - fullDistance) < 0.5,
                     "Empty train: " + emptyDistance + " blocks, full train: " + fullDistance + " blocks");
             helper.assertTrue(fullDistance > 0.5, "The full train does not move");
             clear(helper, empty);
             clear(helper, full);
             helper.succeed();
         });
+    }
+
+    /** The number of wagons behind the locomotive in the largest train of the configuration. */
+    private static int largestWagonCount() {
+        return CoupledCartsConfig.TRAIN_MAX_CARTS.get() - 1;
+    }
+
+    /** Fails the test when a link of the train is missing. */
+    private static void assertTrainLinked(GameTestHelper helper, List<AbstractMinecart> train) {
+        for (int i = 1; i < train.size(); i++) {
+            helper.assertTrue(CartLinks.get(train.get(i - 1)).back().equals(Optional.of(train.get(i).getUUID())),
+                    "The link " + i + " of the train breaks");
+        }
     }
 
     /** Builds the flat rails, the slope and the rails at the top. */

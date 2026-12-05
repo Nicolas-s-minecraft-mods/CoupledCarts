@@ -62,18 +62,19 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - The item and the dispenser place it on a rail as a vanilla minecart. It looks like the vanilla furnace minecart with a copper color on the furnace. The item has the icon of the furnace minecart in a copper color. It has no screen, and no player rides it.
 - The player adds a furnace fuel with a right click (1 coal = 1600 units). A lava bucket gives back the bucket. A right click with an empty hand, with or without sneak, starts or stops the locomotive. Fuel also starts a stopped locomotive. The action bar shows the state and the fuel, in blocks.
 - On start, the locomotive goes away from the minecart behind it. With no minecart behind it, the locomotive goes away from the player. Then its direction follows the rails.
-- Each tick, the speed of the locomotive changes by (pull − resistance) / mass:
-  - Pull: the pulling force at speed 0, less in a line to 0 at the maximum speed. A locomotive that does not run or has no fuel brakes with its pulling force.
-  - Mass: the mass of the locomotive plus the mass of each minecart behind it. The mass of a wagon is `wagonMass` plus `cargoMass` multiplied by the fill ratio of its slots. The fill ratio counts each stack as its count divided by its stack size.
-  - A wagon with more than 27 slots multiplies its cargo mass by its slots divided by 27 (2 for the double chest minecart). A wagon with 27 slots or fewer (chest minecart, hopper minecart) has the full `cargoMass`.
-  - A wagon that still has a loot table counts as empty, because a read of its slots generates the loot.
-  - Resistance: for each minecart, its mass multiplied by `friction`, plus `slopeForce` up a slope (minus down a slope). A powered rail with power removes `poweredRailForce`, and a copper powered rail with power removes `copperRailForce`. A powered rail or a copper powered rail with no power adds `brakeForce`.
-- The speed is never less than 0: a train that is too heavy for a slope stops and does not slide back. The speed is never more than the speed cap of the train (see "Speed").
+- Each type of locomotive has two values for its movement: an acceleration and a maximum speed. The furnace locomotive and the heavy locomotive are different only in these values and in their fuel.
+- Each tick, the speed of the locomotive increases by its `acceleration`, plus the mean rail force of the minecarts of the train:
+  - The rail force of a minecart on a powered rail with power is `poweredRailForce`. On a copper powered rail with power, it is `copperRailForce`. On a powered rail or a copper powered rail with no power, it is minus `brakeForce`. On another rail, it is 0.
+  - The mean is the sum of the rail forces divided by the number of minecarts in the train.
+- Near the speed cap, the acceleration decreases: the speed change in a tick is at most 1/10 of the difference between the speed cap and the speed. Thus the minecarts behind the locomotive can go faster than the locomotive for some ticks, and the chains get slack before the train is at its top speed.
+- The number of minecarts, their mass and their cargo do not change the acceleration or the top speed. A locomotive gets its top speed with all the trains up to `maxCarts` minecarts. A slope does not stop a train.
+- A locomotive that does not run or has no fuel brakes with its `acceleration` until the train stops.
+- The speed is never less than 0: a train does not slide back. The speed is never more than the speed cap of the train (see "Speed"). In a curve and on a slope, the cap is `curveSpeed`. This cap keeps the train on the rails.
 - The vanilla slope, powered rails and slowdown do not change the speed of the locomotive. The chains (see "Train") pull the minecarts behind it.
 - A locomotive with a front link is a wagon of the train in front. It does not drive and burns no fuel.
 - The fuel burns for each block that the locomotive moves while it runs. It burns 8 units for each block, thus about 200 blocks for 1 coal.
 - A train that waits does not move, so its fuel does not burn. The exception is a locomotive that loads chunks (see "Loaded area"). The fuel is never more than `fuelCapacity`. A broken locomotive drops its item. Its fuel is lost.
-- Code: `HeavyLocomotive`. The heavy locomotive is a second type of locomotive, with the same rules and its own stats in the configuration. It has more pulling force and a maximum speed of 0.6 blocks per tick.
+- Code: `HeavyLocomotive`. The heavy locomotive is a second type of locomotive, with the same rules and its own stats in the configuration. It has more acceleration and a maximum speed of 0.6 blocks per tick.
 - Recipe of the heavy locomotive: blast furnace, minecart, 2 blocks of iron and 1 piston. Its only fuel is the block of coal (16000 units). It burns 16 units for each block, thus about 1000 blocks for 1 block of coal.
 - The heavy locomotive looks like the vanilla minecart with a blast furnace in a steel color. The item has the icon of the furnace minecart in the same color.
 
@@ -81,7 +82,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 
 - Code: `TrainStop`, `MinecartFurnaceMixin`. The player stops a train at its destination with no redstone circuit.
 - The stop action is a right click with an empty main hand while the player sneaks. It applies to a locomotive and to a vanilla furnace minecart, also in a train. On a running minecart, it stops the minecart. On a stopped minecart, it starts the minecart again.
-- A stopped locomotive brakes with its pulling force until the train stops. Its fuel does not burn.
+- A stopped locomotive brakes with its acceleration until the train stops. Its fuel does not burn.
 - A stopped furnace minecart keeps its fuel. It has no push, and its furnace is not lit. The minecarts of its train stop at once. The minecart saves the stop with its data.
 - Fuel also starts a stopped locomotive or a stopped furnace minecart (coal or charcoal). The furnace minecart then goes away from the player, as a vanilla furnace minecart does.
 - The action bar tells the player the state, in English and in French. A furnace minecart with no fuel tells the player to add coal or charcoal.
@@ -94,7 +95,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Hoppers and hopper minecarts fill it and empty it, as the vanilla chest minecart. It also gives the item handlers of NeoForge for other mods. On a detector rail, a comparator gives its fill level.
 - A destroyed minecart drops its item and all its stacks one time. A minecart that `/kill` removes drops its stacks but not its item, as the vanilla chest minecart.
 - It has no loot table. It ignores a loot table from a command or from saved data. Thus it never generates loot.
-- It is a wagon of a train as the other minecarts with a container. It carries 2 times the cargo of a chest minecart, so its cargo mass is 2 times larger. A full double chest minecart has a mass of `wagonMass` + 2 × `cargoMass` (see "Locomotive").
+- It is a wagon of a train as the other minecarts with a container. Its cargo does not change the speed of the train (see "Locomotive").
 - It looks like the vanilla chest minecart with a second chest on the first chest. The item has the icon of the chest minecart in a darker color.
 
 ## Shulker box minecart
@@ -106,7 +107,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Its stacks never drop one by one. An empty minecart drops its item only when damage destroys it and the game rule `doEntityDrops` is true.
 - The item cannot go into a shulker box, a bundle or a shulker box minecart, as a shulker box. A shulker box cannot go into the minecart. A destroyed item entity (for example in lava) drops its items, as a shulker box item.
 - The tooltip of the item shows the first 5 stacks and the number of the other stacks, as a shulker box item.
-- Hoppers, hopper minecarts and the item handlers of NeoForge fill it and empty it, with the same rule as a shulker box. It has no loot table, as the double chest minecart. It is a wagon of a train with the mass of a chest minecart.
+- Hoppers, hopper minecarts and the item handlers of NeoForge fill it and empty it, with the same rule as a shulker box. It has no loot table, as the double chest minecart. It is a wagon of a train.
 - It shows the vanilla shulker box in its color on the minecart. The item has the icon of the chest minecart in the color of the shulker box, mixed with white.
 
 ## Ender chest minecart
@@ -116,7 +117,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - The menu closes when the minecart goes away or when the player is too far from the minecart. This distance is the same as for the vanilla chest minecart.
 - The minecart holds no items: it is not a container. Hoppers, hopper minecarts, comparators and the item handlers of NeoForge have no access to it. Thus only the player can get the items of his ender chest.
 - A destroyed minecart drops only its item, not obsidian, when the game rule `doEntityDrops` is true. The ender chest of the player keeps its items.
-- It is a wagon of a train with no cargo: its mass is always `wagonMass`.
+- It is a wagon of a train with no cargo.
 - It shows the vanilla ender chest on the minecart. The item has the icon of the chest minecart in a dark green color.
 
 ## Speed
@@ -174,7 +175,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 | Part | `loadChunks` false | `loadChunks` true (20 locomotives give tickets) |
 | --- | --- | --- |
 | Pass of the trains (`Trains`, at the end of the tick of the level, with the other listeners of this event) | 0.31 to 0.85 ms | 0.58 to 1.00 ms |
-| Ticks of the 20 locomotives (vanilla movement, forces, look-ahead, speed cap, chunk tickets) | 0.48 to 1.06 ms | 0.90 to 1.48 ms |
+| Ticks of the 20 locomotives (vanilla movement, acceleration, look-ahead, speed cap, chunk tickets) | 0.48 to 1.06 ms | 0.90 to 1.48 ms |
 | Code of the trains (sum of the two lines above) | 0.79 to 1.91 ms | 1.48 to 2.47 ms |
 | Ticks of the 300 wagons (vanilla movement with the speed cap of the train) | 2.05 to 3.86 ms | 2.67 to 3.44 ms |
 
@@ -194,31 +195,27 @@ File `coupledcarts-server.toml` in the `serverconfig` folder of each world, sect
 | `breakTicks` | 40 | Ticks above `breakGap` before a link breaks (2 seconds) |
 | `stiffness` | 0.15 | Speed change for each block of stretch, in blocks per tick |
 | `damping` | 0.3 | Part of the speed difference that the back minecart gets back each tick |
-| `maxCarts` | 16 | Largest number of minecarts in a train |
-| `wagonMass` | 1.0 | Mass of a wagon with no cargo |
-| `cargoMass` | 3.0 | Mass of the cargo of a full wagon |
-| `friction` | 0.001 | Friction force for each unit of mass |
-| `slopeForce` | 0.0078125 | Force of a slope for each unit of mass on it |
-| `poweredRailForce` | 0.06 | Push of a powered rail with power, for each unit of mass on it |
-| `brakeForce` | 0.5 | Brake of a powered rail with no power, for each unit of mass on it |
-| `copperRailForce` | 0.03 | Push of a copper powered rail with power: speed change each tick of a minecart, or force for each unit of mass of a train |
+| `maxCarts` | 16 | Largest number of minecarts in a train. A locomotive gets its top speed with all the trains up to this length |
+| `poweredRailForce` | 0.06 | Push of a powered rail with power, in blocks per tick each tick. A train with a locomotive gets the mean for its minecarts |
+| `brakeForce` | 0.5 | Brake of a powered rail with no power, in blocks per tick each tick. A train with a locomotive gets the mean for its minecarts |
+| `copperRailForce` | 0.03 | Push of a copper powered rail with power, in blocks per tick each tick. A train with a locomotive gets the mean for its minecarts |
 | `copperRailMaxSpeed` | 0.25 | Speed cap of a minecart on a copper powered rail, in blocks per tick (0.4 at most) |
 | `curveSpeed` | 0.4 | Speed cap of a train with a locomotive in a curve and on a slope, in blocks per tick (0.4 at most) |
 | `lookAhead` | 3 | Number of blocks that each minecart of a train with a locomotive examines in front of it |
 | `loadChunks` | false | A locomotive that runs, has fuel and moves loads the chunks of its train and the chunks 32 blocks in front of it |
 | `maxLoadingTrains` | 8 | Largest number of locomotives on the whole server that load chunks at the same time |
 | `furnaceLocomotive.maxSpeed` | 0.4 | Largest speed on straight and flat rails, in blocks per tick (0.4 at most) |
-| `furnaceLocomotive.pullingForce` | 0.12 | Pulling force at speed 0 |
-| `furnaceLocomotive.mass` | 2.0 | Mass of the locomotive |
+| `furnaceLocomotive.acceleration` | 0.02 | Speed that the locomotive gets each tick, in blocks per tick. A stopped locomotive brakes with the same value |
 | `furnaceLocomotive.fuelCapacity` | 32000 | Largest quantity of fuel (1 coal = 1600) |
 | `furnaceLocomotive.fuelPerBlock` | 8.0 | Fuel for each block that the locomotive moves |
 | `heavyLocomotive.maxSpeed` | 0.6 | Largest speed on straight and flat rails, in blocks per tick (0.6 at most) |
-| `heavyLocomotive.pullingForce` | 0.4 | Pulling force at speed 0 |
-| `heavyLocomotive.mass` | 4.0 | Mass of the locomotive |
+| `heavyLocomotive.acceleration` | 0.04 | Speed that the locomotive gets each tick, in blocks per tick. A stopped locomotive brakes with the same value |
 | `heavyLocomotive.fuelCapacity` | 160000 | Largest quantity of fuel (1 block of coal = 16000) |
 | `heavyLocomotive.fuelPerBlock` | 16.0 | Fuel for each block that the locomotive moves |
 
-With the default values, a furnace locomotive pulls 2 full wagons up a slope of 1 block in 1. With 12 full wagons, it stops on this slope. On flat rails, its top speed is about 0.37 blocks per tick with 8 empty wagons and 0.29 with 8 full wagons. The top speed of a heavy locomotive is about 0.58 blocks per tick with 8 empty wagons and 0.55 with 8 full wagons.
+With the default values, a furnace locomotive gets 97 % of its top speed of 0.4 blocks per tick in 37 ticks, on about 10 blocks. A heavy locomotive gets 97 % of its top speed of 0.6 blocks per tick in 35 ticks, on about 15 blocks. These values are the same for all the trains up to `maxCarts` minecarts, empty or full. On a slope, the speed cap is `curveSpeed`.
+
+The server reads a config file with keys that the mod does not use. It removes these keys from the file and adds the missing keys with their default values. The log shows a warning for each change.
 
 ## Saved worlds
 
@@ -237,9 +234,9 @@ Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeB
 
 ## Tests
 
-- JUnit (`src/test`): the chain (`CouplingTest`), the forces of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
+- JUnit (`src/test`): the chain (`CouplingTest`), the speed of the locomotives (`TractionTest`) and the driver of a train with no locomotive (`TrainPushTest`).
 - GameTest: the copper powered rail (`CopperPoweredRailGameTests`) and the stop of a train (`TrainStopGameTests`).
-- JUnit: the copy of the config file (`ConfigFilesTest`).
+- JUnit: the copy of the config file (`ConfigFilesTest`) and the correction of a config file with keys that the mod does not use (`CoupledCartsConfigTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
 - GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
 - The templates are boxes of air in `src/gametest/resources/data/coupledcarts/structure`: `bench`, `track`, `climb` and `express`.

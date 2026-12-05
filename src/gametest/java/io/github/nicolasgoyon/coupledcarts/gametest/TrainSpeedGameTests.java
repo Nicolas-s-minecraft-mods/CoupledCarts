@@ -48,8 +48,7 @@ public final class TrainSpeedGameTests {
     }
 
     /**
-     * A heavy locomotive with no wagons gets near its maximum speed on a straight rail, and never goes faster. The
-     * pull decreases to 0 at the maximum speed, so the speed gets near it but does not reach it.
+     * A heavy locomotive with no wagons gets its maximum speed on a straight rail, and never goes faster.
      */
     @GameTest(template = "express", timeoutTicks = 200, batch = "coupledcarts_rails")
     public static void heavyLocomotiveReachesMaxSpeed(GameTestHelper helper) {
