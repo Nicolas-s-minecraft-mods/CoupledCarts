@@ -11,17 +11,14 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -30,15 +27,15 @@ import net.minecraft.world.phys.Vec3;
  * A minecart that burns fuel and pulls the minecarts behind it (see {@link CartLinks}). Put it at the front of a
  * train.
  *
- * <p>The locomotive sets its own speed at the end of its tick with {@link Traction}: the pull of the locomotive, the
- * mass of the train and the rails under each minecart. The vanilla slope, powered rail and slowdown do not change
- * its speed. The chains of {@link Trains} then pull the minecarts behind it. {@link TrainSpeed} gives the speed cap
+ * <p>The locomotive sets its own speed at the end of its tick with {@link Traction}: the acceleration of the
+ * locomotive and the powered rails under the minecarts. The length, the mass and the cargo of the train do not change
+ * its speed. The vanilla slope, powered rail and slowdown do not change its speed. The chains of {@link Trains} then pull the minecarts behind it. {@link TrainSpeed} gives the speed cap
  * of all the minecarts of the train. A train that waits does not move, so the fuel does not burn: the fuel burns for
  * each block that the locomotive moves.
  *
  * <p>The player adds fuel with a right click. Fuel also starts a stopped locomotive. A right click with an empty
  * hand starts or stops the locomotive, also while the player sneaks (see {@link TrainStop}). A locomotive that is
- * stopped or has no fuel brakes with its pulling force, and its fuel does not burn. It continues when the player adds
+ * stopped or has no fuel brakes with its acceleration, and its fuel does not burn. It continues when the player adds
  * fuel.
  */
 public abstract class Locomotive extends AbstractMinecart {
@@ -145,7 +142,7 @@ public abstract class Locomotive extends AbstractMinecart {
         }
     }
 
-    /** Sets the motion of the next tick from the movement of this tick and the forces on the train. */
+    /** Sets the motion of the next tick from the movement of this tick, the acceleration and the rails. */
     private void drive(ServerLevel level) {
         Optional<List<AbstractMinecart>> train = CartLinks.walk(level, this, false, CoupledCartsConfig.TRAIN_MAX_CARTS.get());
         if (train.isEmpty()) {
@@ -164,15 +161,12 @@ public abstract class Locomotive extends AbstractMinecart {
         double speed = Math.max(0.0, dx * dirX + dz * dirZ);
         LocomotiveStats stats = stats();
         Traction traction = CoupledCartsConfig.traction();
-        double mass = 0.0;
-        double resistance = 0.0;
+        double railForce = 0.0;
         List<AbstractMinecart> carts = train.get();
         boolean clear = true;
         int lookAhead = CoupledCartsConfig.LOOK_AHEAD.get();
         for (int i = 0; i < carts.size(); i++) {
             AbstractMinecart cart = carts.get(i);
-            double cartMass = i == 0 ? stats.mass() : traction.wagonMass(fillRatio(cart),
-                    cart instanceof Container container ? container.getContainerSize() : 0);
             double tx = dirX;
             double tz = dirZ;
             if (i > 0) {
@@ -185,18 +179,17 @@ public abstract class Locomotive extends AbstractMinecart {
                     tz = fz / length;
                 }
             }
-            mass += cartMass;
-            resistance += cartMass * railResistance(level, cart, tx, tz, traction);
+            railForce += traction.railForce(railPower(level, cart));
             clear = clear && TrainSpeed.isStraightAhead(level, cart, tx, tz, lookAhead);
         }
+        railForce /= carts.size();
         double cap = Math.min(stats.maxSpeed(), MAX_SPEED);
         if (!clear) {
             cap = Math.min(cap, CoupledCartsConfig.CURVE_SPEED.get());
         }
         TrainSpeed.setCap(level, carts, cap);
-        // A locomotive that does not pull brakes with its pulling force.
-        double pull = running && fuel > 0.0 ? stats.pull(speed) : -stats.force();
-        double next = Traction.nextSpeed(speed, pull, resistance, mass, cap);
+        // A locomotive that does not pull brakes with its acceleration.
+        double next = Traction.nextSpeed(speed, stats.speedChange(running && fuel > 0.0), railForce, cap);
         setDeltaMovement(dirX * next, 0.0, dirZ * next);
         if (running && fuel > 0.0) {
             // A train that waits at the edge of the loaded area goes back to its position each tick (see Trains).
@@ -205,52 +198,17 @@ public abstract class Locomotive extends AbstractMinecart {
         }
     }
 
-    /** The resistance of the rail under a minecart for each unit of mass, for a travel along (tx, tz). */
-    private static double railResistance(ServerLevel level, AbstractMinecart cart, double tx, double tz,
-                                         Traction traction) {
+    /** The effect of the rail under a minecart. */
+    private static Traction.RailPower railPower(ServerLevel level, AbstractMinecart cart) {
         BlockPos pos = cart.getCurrentRailPosition();
         BlockState state = level.getBlockState(pos);
-        if (!cart.isOnRails() || !(state.getBlock() instanceof BaseRailBlock rail)) {
-            return traction.friction();
+        if (!cart.isOnRails() || !(state.getBlock() instanceof PoweredRailBlock rail) || rail.isActivatorRail()) {
+            return Traction.RailPower.NONE;
         }
-        double uphill = switch (rail.getRailDirection(state, level, pos, cart)) {
-            case ASCENDING_EAST -> tx;
-            case ASCENDING_WEST -> -tx;
-            case ASCENDING_SOUTH -> tz;
-            case ASCENDING_NORTH -> -tz;
-            default -> 0.0;
-        };
-        Traction.RailPower power = Traction.RailPower.NONE;
-        if (rail instanceof PoweredRailBlock powered && !powered.isActivatorRail()) {
-            if (!state.getValue(PoweredRailBlock.POWERED)) {
-                power = Traction.RailPower.UNPOWERED;
-            } else {
-                power = rail instanceof CopperPoweredRailBlock ? Traction.RailPower.COPPER_POWERED
-                        : Traction.RailPower.POWERED;
-            }
+        if (!state.getValue(PoweredRailBlock.POWERED)) {
+            return Traction.RailPower.UNPOWERED;
         }
-        return traction.resistance(uphill, power);
-    }
-
-    /**
-     * The fill ratio of the slots of a minecart with a container, from 0 to 1. Other minecarts give 0. A minecart that
-     * still has a loot table counts as empty: a read of its slots generates the loot.
-     */
-    static double fillRatio(AbstractMinecart cart) {
-        if (cart instanceof ContainerEntity loot && loot.getLootTable() != null) {
-            return 0.0;
-        }
-        if (!(cart instanceof Container container) || container.getContainerSize() == 0) {
-            return 0.0;
-        }
-        double sum = 0.0;
-        for (int slot = 0; slot < container.getContainerSize(); slot++) {
-            ItemStack stack = container.getItem(slot);
-            if (!stack.isEmpty()) {
-                sum += (double) stack.getCount() / stack.getMaxStackSize();
-            }
-        }
-        return sum / container.getContainerSize();
+        return rail instanceof CopperPoweredRailBlock ? Traction.RailPower.COPPER_POWERED : Traction.RailPower.POWERED;
     }
 
     @Override

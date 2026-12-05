@@ -15,7 +15,8 @@ NeoForge mod: trains of minecarts with chain links, locomotives and storage mine
 The player links minecarts with a chain to make a train:
 
 - **Chain links**: a chain links two minecarts. The train moves as one unit, and the minecarts do not push each other.
-- **Furnace locomotive** and **heavy locomotive**: they pull the train with a force, a mass and a fuel. The heavy locomotive is faster and burns blocks of coal. The action bar shows the fuel.
+- **Furnace locomotive** and **heavy locomotive**: they pull the train with a fuel. Each locomotive gets its top speed with all the train lengths and loads. The heavy locomotive accelerates more, is faster and burns blocks of coal. The action bar shows the fuel.
+- **Speed tiers**: tier 1 is the vanilla furnace minecart, tier 2 the furnace locomotive and tier 3 the heavy locomotive. They are different only in their acceleration and their top speed. The configuration gives these values. The defaults are in blocks per tick. Tier 1 accelerates by 0.01 each tick to 0.2. Tier 2 accelerates by 0.02 to 0.4. Tier 3 accelerates by 0.04 to 0.6.
 - **Stop**: a right click with an empty hand while the player sneaks stops a locomotive or a furnace minecart at the destination. The fuel does not burn. The same action, or fuel, starts it again.
 - **Storage minecarts**: the double chest minecart (54 slots), the shulker box minecart (keeps its items when it breaks) and the ender chest minecart.
 - **Copper powered rail**: a powered rail with a lower push and a lower top speed. Two recipes: 6 rails from copper ingots, or 1 rail and 1 copper ingot.

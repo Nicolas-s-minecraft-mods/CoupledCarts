@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.coupledcarts.config;
 
 import io.github.nicolasgoyon.coupledcarts.rail.Coupling;
+import io.github.nicolasgoyon.coupledcarts.rail.FurnaceMinecarts;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
 import io.github.nicolasgoyon.coupledcarts.rail.LocomotiveStats;
 import io.github.nicolasgoyon.coupledcarts.rail.Traction;
@@ -23,10 +24,6 @@ public final class CoupledCartsConfig {
     public static final ModConfigSpec.DoubleValue CHAIN_STIFFNESS;
     public static final ModConfigSpec.DoubleValue CHAIN_DAMPING;
     public static final ModConfigSpec.IntValue TRAIN_MAX_CARTS;
-    public static final ModConfigSpec.DoubleValue WAGON_MASS;
-    public static final ModConfigSpec.DoubleValue CARGO_MASS;
-    public static final ModConfigSpec.DoubleValue FRICTION;
-    public static final ModConfigSpec.DoubleValue SLOPE_FORCE;
     public static final ModConfigSpec.DoubleValue POWERED_RAIL_FORCE;
     public static final ModConfigSpec.DoubleValue BRAKE_FORCE;
     public static final ModConfigSpec.DoubleValue COPPER_RAIL_FORCE;
@@ -37,6 +34,8 @@ public final class CoupledCartsConfig {
     public static final ModConfigSpec.IntValue LOOK_AHEAD;
     public static final ModConfigSpec.BooleanValue TRAIN_LOAD_CHUNKS;
     public static final ModConfigSpec.IntValue TRAIN_MAX_LOADING;
+    public static final ModConfigSpec.DoubleValue FURNACE_MINECART_MAX_SPEED;
+    public static final ModConfigSpec.DoubleValue FURNACE_MINECART_ACCELERATION;
     private static final LocomotiveValues FURNACE;
     private static final LocomotiveValues HEAVY;
 
@@ -85,41 +84,27 @@ public final class CoupledCartsConfig {
                 .translation(KEY_PREFIX + "damping")
                 .defineInRange("damping", defaults.damping(), 0.0, 1.0);
         TRAIN_MAX_CARTS = builder
-                .comment("Largest number of minecarts in one train.")
+                .comment("Largest number of minecarts in one train. A locomotive gets its top speed with all the",
+                        "train lengths up to this number.")
                 .translation(KEY_PREFIX + "maxCarts")
                 .defineInRange("maxCarts", 16, 2, 256);
         Traction traction = Traction.DEFAULTS;
-        WAGON_MASS = builder
-                .comment("Mass of a wagon with no cargo. A locomotive moves its mass and the mass of the minecarts",
-                        "behind it.")
-                .translation(KEY_PREFIX + "wagonMass")
-                .defineInRange("wagonMass", traction.wagonMass(), 0.1, 100.0);
-        CARGO_MASS = builder
-                .comment("Mass of the cargo of a full chest minecart. A wagon with half of its slots full has half of",
-                        "this mass. The stack size of each item gives its fill.")
-                .translation(KEY_PREFIX + "cargoMass")
-                .defineInRange("cargoMass", traction.cargoMass(), 0.0, 100.0);
-        FRICTION = builder
-                .comment("Friction force for each unit of mass of a train.")
-                .translation(KEY_PREFIX + "friction")
-                .defineInRange("friction", traction.friction(), 0.0, 1.0);
-        SLOPE_FORCE = builder
-                .comment("Force of a slope against a train for each unit of mass of a minecart on the slope. A",
-                        "slope down pushes the train with the same force.")
-                .translation(KEY_PREFIX + "slopeForce")
-                .defineInRange("slopeForce", traction.slopeForce(), 0.0, 1.0);
         POWERED_RAIL_FORCE = builder
-                .comment("Push of a powered rail with power, for each unit of mass of the minecart on it.")
+                .comment("Push of a powered rail with power for a train with a locomotive: the speed in blocks per",
+                        "tick that the train gets each tick, divided by the number of minecarts in the train, for each",
+                        "minecart on such a rail.")
                 .translation(KEY_PREFIX + "poweredRailForce")
                 .defineInRange("poweredRailForce", traction.poweredRailForce(), 0.0, 1.0);
         BRAKE_FORCE = builder
-                .comment("Brake of a powered rail with no power, for each unit of mass of the minecart on it.")
+                .comment("Brake of a powered rail with no power for a train with a locomotive: the speed in blocks per",
+                        "tick that the train loses each tick, divided by the number of minecarts in the train, for",
+                        "each minecart on such a rail.")
                 .translation(KEY_PREFIX + "brakeForce")
                 .defineInRange("brakeForce", traction.brakeForce(), 0.0, 10.0);
         COPPER_RAIL_FORCE = builder
                 .comment("Push of a copper powered rail with power: the speed in blocks per tick that a minecart gets",
-                        "each tick. For a train with a locomotive, the push for each unit of mass of the minecart on",
-                        "it. The push of the powered rail is 0.06.")
+                        "each tick. A train with a locomotive gets this speed divided by the number of minecarts in",
+                        "the train, for each minecart on such a rail. The push of the powered rail is 0.06.")
                 .translation(KEY_PREFIX + "copperRailForce")
                 .defineInRange("copperRailForce", traction.copperRailForce(), 0.0, 1.0);
         COPPER_RAIL_MAX_SPEED = builder
@@ -155,6 +140,25 @@ public final class CoupledCartsConfig {
                         "the players and all the dimensions. First come, first served.")
                 .translation(KEY_PREFIX + "maxLoadingTrains")
                 .defineInRange("maxLoadingTrains", 8, 1, 64);
+        builder.comment("The vanilla furnace minecart: tier 1 of the train speeds. The furnace locomotive is tier 2, the",
+                        "heavy locomotive is tier 3. The tiers are different only in their acceleration and their",
+                        "maximum speed.")
+                .translation(KEY_PREFIX + "furnaceMinecart")
+                .push("furnaceMinecart");
+        FURNACE_MINECART_MAX_SPEED = builder
+                .comment("Largest speed in blocks per tick of a vanilla furnace minecart with fuel, "
+                                + Locomotive.RAIL_SPEED_CAP + " at most.",
+                        "The vanilla furnace minecart has a speed of 0.2.")
+                .translation(KEY_PREFIX + "maxSpeed")
+                .defineInRange("maxSpeed", FurnaceMinecarts.DEFAULTS.maxSpeed(), 0.01, Locomotive.RAIL_SPEED_CAP);
+        FURNACE_MINECART_ACCELERATION = builder
+                .comment("Speed in blocks per tick that a vanilla furnace minecart with fuel gets each tick until it",
+                        "is at its maximum speed. The number of minecarts in the train and their cargo do not change",
+                        "the acceleration or the speed.")
+                .translation(KEY_PREFIX + "acceleration")
+                .defineInRange("acceleration", FurnaceMinecarts.DEFAULTS.acceleration(), 0.001,
+                        Locomotive.RAIL_SPEED_CAP);
+        builder.pop();
         FURNACE = locomotive(builder, "furnaceLocomotive", "The furnace locomotive. It burns the fuels of the furnace.",
                 LocomotiveStats.FURNACE_DEFAULTS, Locomotive.RAIL_SPEED_CAP, "200 blocks for 1 coal");
         HEAVY = locomotive(builder, "heavyLocomotive", "The heavy locomotive. It burns blocks of coal.",
@@ -177,10 +181,19 @@ public final class CoupledCartsConfig {
                 CHAIN_DAMPING.get());
     }
 
-    /** The load of the trains, from the values of the section {@code rails}. */
+    /** The effect of the powered rails on the trains, from the values of the section {@code rails}. */
     public static Traction traction() {
-        return new Traction(WAGON_MASS.get(), CARGO_MASS.get(), FRICTION.get(), SLOPE_FORCE.get(),
-                POWERED_RAIL_FORCE.get(), BRAKE_FORCE.get(), COPPER_RAIL_FORCE.get());
+        return new Traction(POWERED_RAIL_FORCE.get(), BRAKE_FORCE.get(), COPPER_RAIL_FORCE.get());
+    }
+
+    /**
+     * The movement of the vanilla furnace minecart, from the section {@code rails.furnaceMinecart}. Before the server
+     * loads the configuration, the default values.
+     */
+    public static FurnaceMinecarts.Stats furnaceMinecart() {
+        return SPEC.isLoaded()
+                ? new FurnaceMinecarts.Stats(FURNACE_MINECART_MAX_SPEED.get(), FURNACE_MINECART_ACCELERATION.get())
+                : FurnaceMinecarts.DEFAULTS;
     }
 
     /** The stats of the furnace locomotive, from the section {@code rails.furnaceLocomotive}. */
@@ -203,13 +216,11 @@ public final class CoupledCartsConfig {
                                         : "Above this speed, a minecart can leave the rails.")
                         .translation(KEY_PREFIX + "maxSpeed")
                         .defineInRange("maxSpeed", defaults.maxSpeed(), 0.01, speedLimit),
-                builder.comment("Pulling force at speed 0. The force decreases in a line to 0 at maxSpeed. Speed",
-                                "change each tick = (force - resistance) / mass of the train.")
-                        .translation(KEY_PREFIX + "pullingForce")
-                        .defineInRange("pullingForce", defaults.force(), 0.0, 10.0),
-                builder.comment("Mass of the locomotive.")
-                        .translation(KEY_PREFIX + "mass")
-                        .defineInRange("mass", defaults.mass(), 0.1, 100.0),
+                builder.comment("Speed in blocks per tick that the locomotive gets each tick until it is at the speed",
+                                "cap of the train. A stopped locomotive brakes with the same value. The number of",
+                                "minecarts in the train and their cargo do not change the acceleration or the speed.")
+                        .translation(KEY_PREFIX + "acceleration")
+                        .defineInRange("acceleration", defaults.acceleration(), 0.001, speedLimit),
                 builder.comment("Largest quantity of fuel, in ticks of furnace fuel (1 coal = 1600).")
                         .translation(KEY_PREFIX + "fuelCapacity")
                         .defineInRange("fuelCapacity", defaults.fuelCapacity(), 1, 1_000_000),
@@ -222,12 +233,10 @@ public final class CoupledCartsConfig {
     }
 
     /** The configuration values of a type of locomotive. */
-    private record LocomotiveValues(ModConfigSpec.DoubleValue maxSpeed, ModConfigSpec.DoubleValue force,
-                                    ModConfigSpec.DoubleValue mass, ModConfigSpec.IntValue fuelCapacity,
-                                    ModConfigSpec.DoubleValue fuelPerBlock) {
+    private record LocomotiveValues(ModConfigSpec.DoubleValue maxSpeed, ModConfigSpec.DoubleValue acceleration,
+                                    ModConfigSpec.IntValue fuelCapacity, ModConfigSpec.DoubleValue fuelPerBlock) {
         LocomotiveStats stats() {
-            return new LocomotiveStats(maxSpeed.get(), force.get(), mass.get(), fuelCapacity.get(),
-                    fuelPerBlock.get());
+            return new LocomotiveStats(maxSpeed.get(), acceleration.get(), fuelCapacity.get(), fuelPerBlock.get());
         }
     }
 
