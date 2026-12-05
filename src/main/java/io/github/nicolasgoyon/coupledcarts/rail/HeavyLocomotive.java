@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The heavy locomotive. It burns blocks of coal. It has more pulling force and more speed than the furnace locomotive.
+ * The heavy locomotive. It burns blocks of coal. It has more acceleration and more speed than the furnace locomotive.
  */
 public class HeavyLocomotive extends Locomotive {
 
