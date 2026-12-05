@@ -41,12 +41,21 @@ class TractionTest {
     @Test
     void speedIsBounded() {
         assertEquals(0.01, Traction.nextSpeed(0.0, 0.01, 0.0, 0.4), EPSILON);
-        assertEquals(0.4, Traction.nextSpeed(0.39, 10.0, 0.0, 0.4), EPSILON);
+        assertEquals(0.4, Traction.nextSpeed(0.39, 0.0, 10.0, 0.4), EPSILON);
         // A train that brakes stops and does not go back.
         assertEquals(0.0, Traction.nextSpeed(0.0, 0.01, -5.0, 0.4), EPSILON);
         assertEquals(0.0, Traction.nextSpeed(Double.NaN, 0.01, 0.0, 0.4), EPSILON);
-        assertEquals(0.0, Traction.nextSpeed(0.1, Double.POSITIVE_INFINITY, 0.0, 0.4), EPSILON);
+        assertEquals(0.0, Traction.nextSpeed(0.1, 0.01, Double.POSITIVE_INFINITY, 0.4), EPSILON);
+        assertEquals(0.0, Traction.nextSpeed(0.1, Double.NaN, 0.0, 0.4), EPSILON);
         assertEquals(0.0, Traction.nextSpeed(0.1, 0.01, 0.0, -1.0), EPSILON);
+    }
+
+    @Test
+    void accelerationDecreasesNearTheCap() {
+        assertEquals(0.1 + 0.02, Traction.nextSpeed(0.1, 0.02, 0.0, 0.4), EPSILON);
+        assertEquals(0.39 + 0.01 * Traction.APPROACH, Traction.nextSpeed(0.39, 0.02, 0.0, 0.4), EPSILON);
+        // The brake does not decrease near the cap.
+        assertEquals(0.39 - 0.02, Traction.nextSpeed(0.39, -0.02, 0.0, 0.4), EPSILON);
     }
 
     @Test
@@ -54,12 +63,12 @@ class TractionTest {
         for (LocomotiveStats stats : new LocomotiveStats[] {FURNACE, HEAVY}) {
             double speed = 0.0;
             int ticks = 0;
-            while (speed < stats.maxSpeed() && ticks < 1000) {
+            while (speed < 0.97 * stats.maxSpeed()) {
                 speed = Traction.nextSpeed(speed, stats.speedChange(true), 0.0, stats.maxSpeed());
+                assertTrue(speed <= stats.maxSpeed());
                 ticks++;
             }
-            assertEquals(stats.maxSpeed(), speed, EPSILON);
-            assertEquals(Math.ceil(stats.maxSpeed() / stats.acceleration() - EPSILON), ticks);
+            assertTrue(ticks <= 40, ticks + " ticks to 97 % of the maximum speed");
         }
     }
 }

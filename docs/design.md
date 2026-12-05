@@ -66,6 +66,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Each tick, the speed of the locomotive increases by its `acceleration`, plus the mean rail force of the minecarts of the train:
   - The rail force of a minecart on a powered rail with power is `poweredRailForce`. On a copper powered rail with power, it is `copperRailForce`. On a powered rail or a copper powered rail with no power, it is minus `brakeForce`. On another rail, it is 0.
   - The mean is the sum of the rail forces divided by the number of minecarts in the train.
+- Near the speed cap, the acceleration decreases: the speed change in a tick is at most 1/10 of the difference between the speed cap and the speed. Thus the minecarts behind the locomotive can go faster than the locomotive for some ticks, and the chains get slack before the train is at its top speed.
 - The number of minecarts, their mass and their cargo do not change the acceleration or the top speed. A locomotive gets its top speed with all the trains up to `maxCarts` minecarts. A slope does not stop a train.
 - A locomotive that does not run or has no fuel brakes with its `acceleration` until the train stops.
 - The speed is never less than 0: a train does not slide back. The speed is never more than the speed cap of the train (see "Speed"). In a curve and on a slope, the cap is `curveSpeed`. This cap keeps the train on the rails.
@@ -212,7 +213,7 @@ File `coupledcarts-server.toml` in the `serverconfig` folder of each world, sect
 | `heavyLocomotive.fuelCapacity` | 160000 | Largest quantity of fuel (1 block of coal = 16000) |
 | `heavyLocomotive.fuelPerBlock` | 16.0 | Fuel for each block that the locomotive moves |
 
-With the default values, a furnace locomotive gets its top speed of 0.4 blocks per tick in 20 ticks (1 second), on about 4 blocks. A heavy locomotive gets its top speed of 0.6 blocks per tick in 15 ticks, on about 5 blocks. These values are the same for all the trains up to `maxCarts` minecarts, empty or full. On a slope, the speed cap is `curveSpeed`.
+With the default values, a furnace locomotive gets 97 % of its top speed of 0.4 blocks per tick in 37 ticks, on about 10 blocks. A heavy locomotive gets 97 % of its top speed of 0.6 blocks per tick in 35 ticks, on about 15 blocks. These values are the same for all the trains up to `maxCarts` minecarts, empty or full. On a slope, the speed cap is `curveSpeed`.
 
 The server reads a config file with keys that the mod does not use. It removes these keys from the file and adds the missing keys with their default values. The log shows a warning for each change.
 

@@ -4,7 +4,9 @@ package io.github.nicolasgoyon.coupledcarts.rail;
  * The effect of the powered rails on a train behind a locomotive. This class is pure Java: it has no game types.
  *
  * <p>Each tick, the speed of the locomotive changes by its acceleration (see {@link LocomotiveStats}) plus the mean
- * rail force of the minecarts of the train. The number of minecarts, their mass and their cargo do not change the
+ * rail force of the minecarts of the train. Near the speed cap, the acceleration decreases: the speed change is at most
+ * {@link #APPROACH} of the difference between the speed cap and the speed. Thus the minecarts behind the locomotive can
+ * go faster than the locomotive for some ticks, and the chains get slack before the train is at its top speed. The number of minecarts, their mass and their cargo do not change the
  * acceleration or the top speed. A slope does not change the speed: the speed cap of the train on a slope keeps the
  * train on the rails (see {@link TrainSpeed}). The speed is never less than 0 and never more than the speed cap.
  *
@@ -13,6 +15,9 @@ package io.github.nicolasgoyon.coupledcarts.rail;
  * @param copperRailForce  the push of a copper powered rail that has power, in blocks per tick each tick
  */
 public record Traction(double poweredRailForce, double brakeForce, double copperRailForce) {
+
+    /** The largest part of the difference between the speed cap and the speed that the acceleration gives in a tick. */
+    public static final double APPROACH = 0.1;
 
     /** The default values. The configuration uses them as its defaults. */
     public static final Traction DEFAULTS = new Traction(0.06, 0.5, 0.03);
@@ -49,13 +54,15 @@ public record Traction(double poweredRailForce, double brakeForce, double copper
      * The speed of the locomotive in the next tick.
      *
      * @param speed       the speed in this tick, in blocks per tick
-     * @param speedChange the change of speed from the locomotive (see {@link LocomotiveStats#speedChange(boolean)})
+     * @param speedChange the change of speed from the locomotive (see {@link LocomotiveStats#speedChange(boolean)}). A
+     *                    positive value is at most {@link #APPROACH} of {@code maxSpeed - speed}
      * @param railForce   the mean {@link #railForce(RailPower)} of the minecarts of the train
      * @param maxSpeed    the speed cap of the train, in blocks per tick
      * @return the speed, from 0 to {@code maxSpeed}. A value that is not finite gives 0.
      */
     public static double nextSpeed(double speed, double speedChange, double railForce, double maxSpeed) {
-        double next = speed + speedChange + railForce;
+        double change = speedChange > 0.0 ? Math.min(speedChange, (maxSpeed - speed) * APPROACH) : speedChange;
+        double next = speed + change + railForce;
         return Double.isFinite(next) ? Math.clamp(next, 0.0, Math.max(0.0, maxSpeed)) : 0.0;
     }
 }

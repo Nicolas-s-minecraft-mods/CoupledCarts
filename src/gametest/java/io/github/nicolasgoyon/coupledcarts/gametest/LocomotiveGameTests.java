@@ -68,7 +68,7 @@ public final class LocomotiveGameTests {
     @GameTest(template = "climb", timeoutTicks = 400, batch = "coupledcarts_rails")
     public static void largestFullTrainClimbsTheSlope(GameTestHelper helper) {
         climbTrack(helper);
-        List<AbstractMinecart> train = train(helper, 28.5, CLIMB_Z, largestWagonCount(), true);
+        List<AbstractMinecart> train = train(helper, 24.5, CLIMB_Z, largestWagonCount(), true);
         Locomotive locomotive = (Locomotive) train.get(0);
         start(helper, locomotive);
         double bottom = helper.absoluteVec(new Vec3(0, 1, 0)).y;
