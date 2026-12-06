@@ -14,11 +14,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -30,9 +27,11 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       action bar shows the first minecart.</li>
  *   <li>shears, or an empty main hand while the player sneaks, remove the front link of a minecart, or its back link
  *       when it has no front link. The chain drops. An empty hand without sneak still lets the player ride. On a
- *       furnace minecart or a locomotive, an empty hand while the player sneaks stops or starts the minecart (see
- *       {@link TrainStop}): only shears remove its links.</li>
+ *       furnace minecart or a locomotive, an empty hand stops or starts the minecart (see {@link TrainStop}): only
+ *       shears remove its links.</li>
  * </ul>
+ *
+ * <p>{@link CartInteraction} gives the action of each click.
  */
 public final class ChainUse {
     /** The first minecart that each player selects with a chain. */
@@ -51,7 +50,8 @@ public final class ChainUse {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
         boolean server = !event.getLevel().isClientSide();
-        if (stack.is(Items.CHAIN)) {
+        CartInteraction.Action action = CartInteraction.action(player, cart, stack, event.getHand());
+        if (action == CartInteraction.Action.LINK) {
             // The chain never starts the vanilla interaction: no ride, no menu of a chest minecart.
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(!server));
@@ -60,10 +60,7 @@ public final class ChainUse {
             }
             return;
         }
-        boolean shears = stack.is(Tags.Items.TOOLS_SHEAR);
-        boolean emptyHand = TrainStop.isStopAction(player, stack, event.getHand())
-                && !(cart instanceof Locomotive || cart instanceof MinecartFurnace);
-        if (!server || !(shears || emptyHand) || !(cart.level() instanceof ServerLevel level)) {
+        if (!server || action != CartInteraction.Action.UNLINK || !(cart.level() instanceof ServerLevel level)) {
             return;
         }
         CartLink link = CartLinks.get(cart);
