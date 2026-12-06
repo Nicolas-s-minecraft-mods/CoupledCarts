@@ -252,6 +252,18 @@ With the default values, a furnace locomotive gets 97 % of its top speed of 0.4 
 
 The server reads a config file with keys that the mod does not use. It removes these keys from the file and adds the missing keys with their default values. The log shows a warning for each change.
 
+## Creative inventory
+
+Code: `ModItems.addRailItems`. The items of the mod are in the vanilla tabs Redstone Blocks and Tools and Utilities, next to the vanilla rail items. The order is the same in the two tabs:
+
+1. Rail, powered rail, copper powered rail, detector rail, activator rail.
+2. Minecart, minecart with hopper, minecart with chest.
+3. Double chest minecart, shulker box minecart, the 16 colors of the shulker box minecart, ender chest minecart.
+4. Minecart with furnace, furnace locomotive, heavy locomotive.
+5. Minecart with TNT.
+
+If another mod removes a vanilla item from a tab, the items of the mod that come after it go to the end of the tab.
+
 ## Saved worlds
 
 Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeBookMixin`. A saved world can contain ids with the namespace `railhold` or `folkhold_balance`. The mod reads each of these ids as the `coupledcarts` id with the same path. Thus such a world opens with the mod and loses nothing:
@@ -276,5 +288,6 @@ Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeB
 - JUnit: the table of the right click (`CartInteractionTest`). GameTest: each row of the table through the network handler of the server (`CartInteractionGameTests`).
 - JUnit: the copy of the config file (`ConfigFilesTest`) and the correction of a config file with keys that the mod does not use (`CoupledCartsConfigTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
+- GameTest: the place of the items in the creative tabs (`CreativeTabGameTests`).
 - GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
 - The templates are boxes of air in `src/gametest/resources/data/coupledcarts/structure`: `bench`, `track`, `climb` and `express`.
