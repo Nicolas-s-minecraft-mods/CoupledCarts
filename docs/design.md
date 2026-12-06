@@ -42,6 +42,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
   - Above the maximum gap, the chain acts as a rigid bar.
 - Thus two linked minecarts keep a visible gap of about 0.2 blocks on a straight rail. The gap goes from the buffer gap when the leader pushes or brakes, to a little more than the rest gap when the leader pulls. In a curve and on a slope, the gap changes for a short time, from 0 to 0.5 blocks. The two minecarts do not touch.
 - The motion of a minecart stays below the speed limit of its rail, so that a minecart does not leave a curve.
+- A minecart with a passenger (a player or a mob) moves only 75 % of its motion on a rail (vanilla rule). The chain gives it a larger motion, so that its speed is the same as the speed of an empty minecart. The speed limit of the rail applies to the speed, not to the motion.
 - A link breaks when the gap stays above the break gap for some ticks. This tolerance keeps the train together after a lag of some ticks. The chain drops at the middle of the link.
 - A link breaks and drops the chain when a minecart breaks or goes through a portal. A link does not break when a minecart unloads.
 - A train stops as one unit when one of its minecarts is not loaded. It also stops when one of its minecarts is in a chunk at the edge of the simulation distance. At this edge, the level does not tick the entities.
