@@ -41,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CartInteractionGameTests {
     /** The largest movement of a stopped minecart in one tick, in blocks. */
     private static final double STILL = 1.0E-4;
-    private static final double SPACING = CoupledCartsConfig.coupling().restGap() + 2.0 * CartEnds.HALF_LENGTH;
 
     private CartInteractionGameTests() {
     }
@@ -163,7 +162,7 @@ public final class CartInteractionGameTests {
         track(helper);
         AbstractMinecart wagon = helper.spawn(EntityType.MINECART, new Vec3(4.5, CART_Y, BENCH_Z + 0.5));
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART,
-                new Vec3(4.5 + SPACING, CART_Y, BENCH_Z + 0.5));
+                new Vec3(4.5 + spacing(), CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = player(helper, furnace);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHAIN, 4));
         send(player, furnace, true);
@@ -182,7 +181,7 @@ public final class CartInteractionGameTests {
         track(helper);
         AbstractMinecart wagon = helper.spawn(EntityType.MINECART, new Vec3(3.5, CART_Y, BENCH_Z + 0.5));
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART,
-                new Vec3(3.5 + SPACING, CART_Y, BENCH_Z + 0.5));
+                new Vec3(3.5 + spacing(), CART_Y, BENCH_Z + 0.5));
         TrainGameTests.assertLinked(helper, furnace, wagon);
         click(helper, furnace, new ItemStack(Items.SHEARS), false);
         helper.assertTrue(CartLinks.get(furnace).isEmpty() && CartLinks.get(wagon).isEmpty(),
@@ -210,7 +209,7 @@ public final class CartInteractionGameTests {
         track(helper);
         AbstractMinecart wagon = helper.spawn(EntityType.MINECART, new Vec3(3.5, CART_Y, BENCH_Z + 0.5));
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART,
-                new Vec3(3.5 + SPACING, CART_Y, BENCH_Z + 0.5));
+                new Vec3(3.5 + spacing(), CART_Y, BENCH_Z + 0.5));
         TrainGameTests.assertLinked(helper, furnace, wagon);
         click(helper, furnace, ItemStack.EMPTY, true);
         helper.assertTrue(TrainStop.isStopped(furnace), "Sneak and an empty hand do not stop the furnace minecart");
@@ -232,7 +231,7 @@ public final class CartInteractionGameTests {
         track(helper);
         AbstractMinecart wagon = helper.spawn(EntityType.MINECART, new Vec3(3.5, CART_Y, BENCH_Z + 0.5));
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART,
-                new Vec3(3.5 + SPACING, CART_Y, BENCH_Z + 0.5));
+                new Vec3(3.5 + spacing(), CART_Y, BENCH_Z + 0.5));
         TrainGameTests.assertLinked(helper, furnace, wagon);
         TrainGameTests.fuel(helper, furnace, new Vec3(1.5, CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = player(helper, wagon);
@@ -263,7 +262,7 @@ public final class CartInteractionGameTests {
         track(helper);
         AbstractMinecart wagon = helper.spawn(EntityType.MINECART, new Vec3(3.5, CART_Y, BENCH_Z + 0.5));
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART,
-                new Vec3(3.5 + SPACING, CART_Y, BENCH_Z + 0.5));
+                new Vec3(3.5 + spacing(), CART_Y, BENCH_Z + 0.5));
         TrainGameTests.assertLinked(helper, furnace, wagon);
         TrainGameTests.fuel(helper, furnace, new Vec3(1.5, CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = player(helper, wagon);
@@ -278,6 +277,11 @@ public final class CartInteractionGameTests {
             TrainGameTests.clear(helper, List.of(furnace, wagon));
             helper.succeed();
         });
+    }
+
+    /** The distance between the centers of two linked minecarts at rest, from the config of the server. */
+    private static double spacing() {
+        return CoupledCartsConfig.coupling().restGap() + 2.0 * CartEnds.HALF_LENGTH;
     }
 
     private static void track(GameTestHelper helper) {
