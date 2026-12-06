@@ -9,7 +9,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Code: `CartLinks`, `ChainUse`. The player uses the item "chain" on a first minecart, then on a second minecart. The action bar shows the first minecart. The link uses 1 chain. The chain does not start the vanilla interaction (ride, chest menu).
 - The first minecart goes in front of the second minecart. When the ends of the two minecarts do not permit this order, the second minecart goes in front.
 - A minecart has a maximum of one front link and one back link. A link cannot make a loop. The gap between the two minecarts (see "Train") must be the maximum gap or less. All the minecarts of the two trains must be loaded.
-- Shears, or an empty main hand while the player sneaks, remove the front link of a minecart. A minecart with no front link loses its back link. The chain drops. An empty hand without sneak still lets the player ride. On a furnace minecart or a locomotive, an empty hand while the player sneaks stops or starts the minecart (see "Stop"). Only shears remove its links.
+- Shears, or an empty main hand while the player sneaks, remove the front link of a minecart. A minecart with no front link loses its back link. The chain drops. An empty hand without sneak still lets the player ride. On a furnace minecart or a locomotive, an empty hand stops or starts the minecart, with or without sneak (see "Stop"). Only shears remove its links.
 - Each minecart keeps its links in a data attachment: the UUID of the minecart in front and the UUID of the minecart behind. The links stay after a save and a reload of the world.
 
 ## Train
@@ -92,10 +92,29 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - Each tier gets its maximum speed with all the trains up to `maxCarts` minecarts, empty or full.
 - The vanilla push moves a furnace minecart with fuel. On the server, the speed cap of the furnace minecart on the rails increases by its `acceleration` each tick, up to its `maxSpeed`. The cap starts again from 0 when the minecart has no push or does not move in a tick. A stopped furnace minecart has no push.
 
+## Right click
+
+Code: `CartInteraction`. One table gives the action of each right click on a minecart. `ChainUse`, `TrainStop` and `Locomotive` read this table. The "traction" minecarts are the vanilla furnace minecart and the locomotives.
+
+| Item in the hand | Traction minecart | Other minecart |
+| --- | --- | --- |
+| Chain | Link | Link |
+| Shears | Remove a link | Remove a link |
+| Fuel of the minecart | Add fuel and start | Vanilla action |
+| Empty main hand | Stop or start | Vanilla action (ride, open) |
+| Empty main hand and sneak | Stop or start | Remove a link |
+| Other item, or an empty off hand | Vanilla action | Vanilla action |
+
+- "Remove a link" on a minecart with no link gives the vanilla action.
+- The fuel of the vanilla furnace minecart is coal or charcoal. The fuel of a locomotive comes from its configuration.
+- The table is the same while the player rides a minecart. Sneak while the player rides dismounts the player and sends no click.
+- Each input has one action on each target. Each action of the mod has an input on each target that it applies to.
+
 ## Stop
 
 - Code: `TrainStop`, `MinecartFurnaceMixin`. The player stops a train at its destination with no redstone circuit.
-- The stop action is a right click with an empty main hand while the player sneaks. It applies to a locomotive and to a vanilla furnace minecart, also in a train. On a running minecart, it stops the minecart. On a stopped minecart, it starts the minecart again.
+- The stop action is a right click with an empty main hand, with or without sneak. It applies to the three tiers: the vanilla furnace minecart, the furnace locomotive and the heavy locomotive, also in a train. On a running minecart, it stops the minecart. On a stopped minecart, it starts the minecart again.
+- A player who rides a minecart of the train can do the stop action. Sneak while the player rides dismounts the player, and does not stop the train.
 - A stopped locomotive brakes with its acceleration until the train stops. Its fuel does not burn.
 - A stopped furnace minecart keeps its fuel. It has no push, and its furnace is not lit. The minecarts of its train stop at once. The minecart saves the stop with its data.
 - Fuel also starts a stopped locomotive or a stopped furnace minecart (coal or charcoal). The furnace minecart then goes away from the player, as a vanilla furnace minecart does.
@@ -233,6 +252,18 @@ With the default values, a furnace locomotive gets 97 % of its top speed of 0.4 
 
 The server reads a config file with keys that the mod does not use. It removes these keys from the file and adds the missing keys with their default values. The log shows a warning for each change.
 
+## Creative inventory
+
+Code: `ModItems.addRailItems`. The items of the mod are in the vanilla tabs Redstone Blocks and Tools and Utilities, next to the vanilla rail items. The order is the same in the two tabs:
+
+1. Rail, powered rail, copper powered rail, detector rail, activator rail.
+2. Minecart, minecart with hopper, minecart with chest.
+3. Double chest minecart, shulker box minecart, the 16 colors of the shulker box minecart, ender chest minecart.
+4. Minecart with furnace, furnace locomotive, heavy locomotive.
+5. Minecart with TNT.
+
+If another mod removes a vanilla item from a tab, the items of the mod that come after it go to the end of the tab.
+
 ## Saved worlds
 
 Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeBookMixin`. A saved world can contain ids with the namespace `railhold` or `folkhold_balance`. The mod reads each of these ids as the `coupledcarts` id with the same path. Thus such a world opens with the mod and loses nothing:
@@ -254,7 +285,9 @@ Code: `WorldAliases`, `ConfigFiles`, `ServerLifecycleHooksMixin`, `ServerRecipeB
 - GameTest: the copper powered rail (`CopperPoweredRailGameTests`) and the stop of a train (`TrainStopGameTests`).
 - JUnit: the speed cap of the vanilla furnace minecart (`FurnaceMinecartsTest`).
 - GameTest: the vanilla furnace minecart, its train and the stop action through the network handler of the server (`FurnaceMinecartGameTests`).
+- JUnit: the table of the right click (`CartInteractionTest`). GameTest: each row of the table through the network handler of the server (`CartInteractionGameTests`).
 - JUnit: the copy of the config file (`ConfigFilesTest`) and the correction of a config file with keys that the mod does not use (`CoupledCartsConfigTest`).
 - GameTest (`src/gametest`): the links and the trains (`TrainGameTests`, `TrainGapGameTests`, `TrainPushGameTests`, `TrainSpeedGameTests`), the locomotives (`LocomotiveGameTests`) and the storage minecarts (`DoubleChestMinecartGameTests`, `ShulkerMinecartGameTests`, `EnderChestMinecartGameTests`).
+- GameTest: the place of the items in the creative tabs (`CreativeTabGameTests`).
 - GameTest: the chunk loading (`TrainChunkGameTests`, `TrainLoadingGameTests`), the server cost (`TrainCostGameTests`) and the ids of saved worlds (`WorldAliasGameTests`).
 - The templates are boxes of air in `src/gametest/resources/data/coupledcarts/structure`: `bench`, `track`, `climb` and `express`.
