@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
@@ -21,8 +20,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * The player stops and starts a train at its destination, with no redstone circuit.
  *
  * <ul>
- *   <li>The stop action is a right click with an empty main hand while the player sneaks. On a running furnace minecart
- *       or locomotive, it stops the minecart. On a stopped one, it starts the minecart again.</li>
+ *   <li>The stop action is a right click with an empty main hand, with or without sneak (see
+ *       {@link CartInteraction}). It is the same for the vanilla furnace minecart and the locomotives. On a running
+ *       minecart, it stops the minecart. On a stopped one, it starts the minecart again.</li>
  *   <li>A locomotive does the action itself (see {@link Locomotive}): a stopped locomotive brakes to a stop and does
  *       not burn its fuel. Fuel also starts a stopped locomotive.</li>
  *   <li>A stopped vanilla furnace minecart keeps its fuel, has no push and shows an unlit furnace. The fuel does not
@@ -33,18 +33,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  */
 public final class TrainStop {
     private TrainStop() {
-    }
-
-    /**
-     * Tells if an interaction is the stop action: a right click with an empty main hand while the player sneaks.
-     *
-     * @param player the player
-     * @param stack  the item in the hand
-     * @param hand   the hand
-     * @return true for the stop action
-     */
-    public static boolean isStopAction(Player player, ItemStack stack, InteractionHand hand) {
-        return stack.isEmpty() && hand == InteractionHand.MAIN_HAND && player.isSecondaryUseActive();
     }
 
     /** Tells if a player stopped a vanilla furnace minecart. */
@@ -62,7 +50,9 @@ public final class TrainStop {
         }
         Player player = event.getEntity();
         boolean server = !event.getLevel().isClientSide();
-        if (isStopAction(player, event.getItemStack(), event.getHand())) {
+        CartInteraction.Action action =
+                CartInteraction.action(player, furnace, event.getItemStack(), event.getHand());
+        if (action == CartInteraction.Action.STOP_OR_START) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(!server));
             if (server) {
@@ -74,7 +64,7 @@ public final class TrainStop {
             }
             return;
         }
-        if (server && isStopped(furnace) && isFurnaceMinecartFuel(event.getItemStack())) {
+        if (server && isStopped(furnace) && action == CartInteraction.Action.ADD_FUEL) {
             // The vanilla interaction then adds the fuel and gives the push.
             furnace.removeData(ModAttachments.FURNACE_STOPPED);
             player.displayClientMessage(Component.translatable("coupledcarts.furnace_minecart.running"), true);
@@ -82,7 +72,7 @@ public final class TrainStop {
     }
 
     /** Tells if an item is a fuel of the vanilla furnace minecart. */
-    private static boolean isFurnaceMinecartFuel(ItemStack stack) {
+    static boolean isFurnaceMinecartFuel(ItemStack stack) {
         return stack.is(Items.COAL) || stack.is(Items.CHARCOAL);
     }
 

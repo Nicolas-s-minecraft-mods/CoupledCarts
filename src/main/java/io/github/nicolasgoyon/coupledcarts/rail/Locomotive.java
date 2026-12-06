@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * each block that the locomotive moves.
  *
  * <p>The player adds fuel with a right click. Fuel also starts a stopped locomotive. A right click with an empty
- * hand starts or stops the locomotive, also while the player sneaks (see {@link TrainStop}). A locomotive that is
+ * main hand starts or stops the locomotive, with or without sneak (see {@link CartInteraction}). A locomotive that is
  * stopped or has no fuel brakes with its acceleration, and its fuel does not burn. It continues when the player adds
  * fuel.
  */
@@ -66,6 +66,11 @@ public abstract class Locomotive extends AbstractMinecart {
 
     /** The fuel value of an item in ticks of furnace fuel, or 0 when the item is not a fuel of this locomotive. */
     protected abstract int fuelValue(ItemStack stack);
+
+    /** Tells if an item is a fuel of this locomotive. */
+    public boolean isFuel(ItemStack stack) {
+        return fuelValue(stack) > 0;
+    }
 
     /** The name of the fuel of this locomotive, for the message "no fuel". */
     protected abstract Component fuelName();
@@ -218,10 +223,11 @@ public abstract class Locomotive extends AbstractMinecart {
             return result;
         }
         ItemStack stack = player.getItemInHand(hand);
-        int value = fuelValue(stack);
-        if (value <= 0 && (!stack.isEmpty() || hand != InteractionHand.MAIN_HAND)) {
+        CartInteraction.Action action = CartInteraction.action(player, this, stack, hand);
+        if (action != CartInteraction.Action.ADD_FUEL && action != CartInteraction.Action.STOP_OR_START) {
             return InteractionResult.PASS;
         }
+        int value = action == CartInteraction.Action.ADD_FUEL ? fuelValue(stack) : 0;
         if (level().isClientSide()) {
             return InteractionResult.SUCCESS;
         }
