@@ -4,13 +4,17 @@ import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.rail.CartItem;
 import io.github.nicolasgoyon.coupledcarts.rail.ShulkerMinecartItem;
 import io.github.nicolasgoyon.coupledcarts.rail.ShulkerMinecartRecipe;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.bus.api.IEventBus;
@@ -56,21 +60,50 @@ public final class ModItems {
     }
 
     private static void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
-            event.accept(COPPER_POWERED_RAIL);
+        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS
+                || event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            addRailItems(event);
         }
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(COPPER_POWERED_RAIL);
-            event.accept(FURNACE_LOCOMOTIVE);
-            event.accept(HEAVY_LOCOMOTIVE);
-            event.accept(DOUBLE_CHEST_MINECART);
-            event.accept(SHULKER_BOX_MINECART);
-            for (DyeColor color : DyeColor.values()) {
-                ItemStack stack = new ItemStack(SHULKER_BOX_MINECART.get());
-                stack.set(DataComponents.BASE_COLOR, color);
-                event.accept(stack);
-            }
-            event.accept(ENDER_CHEST_MINECART);
+    }
+
+    /**
+     * Puts the items of the mod next to the vanilla rail items. The copper powered rail goes after the powered rail. The
+     * storage minecarts go after the chest minecart. The locomotives go after the furnace minecart. The order is the same
+     * in the tabs Redstone Blocks and Tools and Utilities.
+     */
+    private static void addRailItems(BuildCreativeModeTabContentsEvent event) {
+        addAfter(event, new ItemStack(Items.POWERED_RAIL), new ItemStack(COPPER_POWERED_RAIL.get()));
+        List<ItemStack> storage = new ArrayList<>();
+        storage.add(new ItemStack(DOUBLE_CHEST_MINECART.get()));
+        storage.add(new ItemStack(SHULKER_BOX_MINECART.get()));
+        for (DyeColor color : DyeColor.values()) {
+            ItemStack stack = new ItemStack(SHULKER_BOX_MINECART.get());
+            stack.set(DataComponents.BASE_COLOR, color);
+            storage.add(stack);
+        }
+        storage.add(new ItemStack(ENDER_CHEST_MINECART.get()));
+        addAllAfter(event, new ItemStack(Items.CHEST_MINECART), storage);
+        addAllAfter(event, new ItemStack(Items.FURNACE_MINECART),
+                List.of(new ItemStack(FURNACE_LOCOMOTIVE.get()), new ItemStack(HEAVY_LOCOMOTIVE.get())));
+    }
+
+    private static void addAllAfter(BuildCreativeModeTabContentsEvent event, ItemStack anchor, List<ItemStack> stacks) {
+        ItemStack previous = anchor;
+        for (ItemStack stack : stacks) {
+            addAfter(event, previous, stack);
+            previous = stack;
+        }
+    }
+
+    /**
+     * Puts the stack after the anchor. If another mod removes the anchor from the tab, the stack goes at the end of the
+     * tab.
+     */
+    private static void addAfter(BuildCreativeModeTabContentsEvent event, ItemStack anchor, ItemStack stack) {
+        if (event.getParentEntries().contains(anchor) && event.getSearchEntries().contains(anchor)) {
+            event.insertAfter(anchor, stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        } else {
+            event.accept(stack);
         }
     }
 }
