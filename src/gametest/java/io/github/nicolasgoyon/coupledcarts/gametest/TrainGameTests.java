@@ -152,29 +152,8 @@ public final class TrainGameTests {
      */
     @GameTest(template = "track", timeoutTicks = 1200, batch = "coupledcarts_rails")
     public static void furnacePullsThreeWagonsForAHundredBlocks(GameTestHelper helper) {
-        floor(helper, 32, 32);
+        loop(helper);
         int low = 1;
-        int high = LOOP_HIGH;
-        rail(helper, low, low, RailShape.SOUTH_EAST);
-        rail(helper, high, low, RailShape.SOUTH_WEST);
-        rail(helper, high, high, RailShape.NORTH_WEST);
-        rail(helper, low, high, RailShape.NORTH_EAST);
-        for (int i = low + 1; i < high; i++) {
-            rail(helper, i, low, RailShape.EAST_WEST);
-            rail(helper, i, high, RailShape.EAST_WEST);
-            rail(helper, low, i, RailShape.NORTH_SOUTH);
-            if (i < LOOP_SLOPE_UP_Z || i > LOOP_SLOPE_DOWN_Z) {
-                rail(helper, high, i, RailShape.NORTH_SOUTH);
-            }
-        }
-        // The east side goes up one block, then down again.
-        rail(helper, high, LOOP_SLOPE_UP_Z, RailShape.ASCENDING_SOUTH);
-        for (int z = LOOP_SLOPE_UP_Z + 1; z < LOOP_SLOPE_DOWN_Z; z++) {
-            helper.setBlock(new BlockPos(high, 1, z), Blocks.STONE);
-            rail(helper, high, 2, z, RailShape.NORTH_SOUTH);
-        }
-        rail(helper, high, LOOP_SLOPE_DOWN_Z, RailShape.ASCENDING_NORTH);
-        fixRails(helper);
         double spacing = CoupledCartsConfig.coupling().restGap() + 2.0 * CartEnds.HALF_LENGTH;
         double z = low + 0.5;
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART, new Vec3(9.5, CART_Y, z));
@@ -439,6 +418,36 @@ public final class TrainGameTests {
 
         clear(helper, List.of(front, back));
         helper.succeed();
+    }
+
+    /**
+     * Builds a loop of rails from x = 1 to 30 and from z = 1 to 30, with 4 curves. The east side goes up one block,
+     * then down again. The length of the loop is 116 blocks.
+     */
+    static void loop(GameTestHelper helper) {
+        floor(helper, 32, 32);
+        int low = 1;
+        int high = LOOP_HIGH;
+        rail(helper, low, low, RailShape.SOUTH_EAST);
+        rail(helper, high, low, RailShape.SOUTH_WEST);
+        rail(helper, high, high, RailShape.NORTH_WEST);
+        rail(helper, low, high, RailShape.NORTH_EAST);
+        for (int i = low + 1; i < high; i++) {
+            rail(helper, i, low, RailShape.EAST_WEST);
+            rail(helper, i, high, RailShape.EAST_WEST);
+            rail(helper, low, i, RailShape.NORTH_SOUTH);
+            if (i < LOOP_SLOPE_UP_Z || i > LOOP_SLOPE_DOWN_Z) {
+                rail(helper, high, i, RailShape.NORTH_SOUTH);
+            }
+        }
+        // The east side goes up one block, then down again.
+        rail(helper, high, LOOP_SLOPE_UP_Z, RailShape.ASCENDING_SOUTH);
+        for (int z = LOOP_SLOPE_UP_Z + 1; z < LOOP_SLOPE_DOWN_Z; z++) {
+            helper.setBlock(new BlockPos(high, 1, z), Blocks.STONE);
+            rail(helper, high, 2, z, RailShape.NORTH_SOUTH);
+        }
+        rail(helper, high, LOOP_SLOPE_DOWN_Z, RailShape.ASCENDING_NORTH);
+        fixRails(helper);
     }
 
     static void floor(GameTestHelper helper, int sizeX, int sizeZ) {
