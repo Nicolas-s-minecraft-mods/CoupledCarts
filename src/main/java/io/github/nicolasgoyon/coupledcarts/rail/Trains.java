@@ -66,6 +66,8 @@ public final class Trains {
     private static final double MIN_HORIZONTAL_DISTANCE = 1.0E-4;
     /** The chain moves a minecart on a rail only when the cosine between the chain and the rail is at least this. */
     private static final double MIN_RAIL_ALIGNMENT = 0.2;
+    /** The part of its motion that a minecart with a passenger moves on a rail in one tick (vanilla value). */
+    private static final double RIDDEN_RAIL_STEP = 0.75;
     /** The parts of a diagonal unit vector. */
     private static final double DIAGONAL = Math.sqrt(0.5);
     /** A vanilla furnace minecart with a push of this squared length or less does not drive (vanilla value). */
@@ -374,13 +376,23 @@ public final class Trains {
     }
 
     /**
-     * The speed of a minecart in the next tick along a direction: its motion, limited to the speed limit of its rail.
-     * The motion of a furnace minecart is much more than its speed, so the limit is necessary.
+     * The speed of a minecart in the next tick along a direction: its motion multiplied by its rail step (see
+     * {@link #railStep}), limited to the speed limit of its rail. The motion of a furnace minecart is much more than
+     * its speed, so the limit is necessary.
      */
     private static double nextSpeed(AbstractMinecart cart, double nx, double nz) {
         Vec3 motion = cart.getDeltaMovement();
         double limit = cart.getMaxSpeedWithRail();
-        return Math.clamp(motion.x * nx + motion.z * nz, -limit, limit);
+        return Math.clamp(railStep(cart) * (motion.x * nx + motion.z * nz), -limit, limit);
+    }
+
+    /**
+     * The part of its motion that a minecart moves on a rail in one tick. A minecart with a passenger (a player or a
+     * mob) moves only 75 % of its motion (vanilla {@code moveMinecartOnRail}). Each other minecart moves all its
+     * motion. The chains divide a speed by this value to get the motion that gives this speed.
+     */
+    private static double railStep(AbstractMinecart cart) {
+        return cart.isVehicle() ? RIDDEN_RAIL_STEP : 1.0;
     }
 
     /** The speed of the movement of a minecart in this tick along a direction. */
@@ -391,8 +403,9 @@ public final class Trains {
     /**
      * Gives a speed change to the follower of a link. On a rail, the change goes along the rail, in the direction
      * of the chain. The new speed is the speed of the movement of this tick plus the change: the motion of a minecart
-     * does not grow above its real speed. The motion also stays below the speed limit of the rail, so that a minecart
-     * does not leave a curve.
+     * does not grow above its real speed. The speed also stays below the speed limit of the rail, so that a minecart
+     * does not leave a curve. The motion is the speed divided by the rail step (see {@link #railStep}): a minecart
+     * with a passenger gets the same speed as an empty minecart.
      *
      * @param nx      the X part of the horizontal direction from the follower to the leader
      * @param nz      the Z part of the horizontal direction from the follower to the leader
@@ -413,16 +426,18 @@ public final class Trains {
             dirZ = Math.signum(along) * axis[1];
         }
         Vec3 motion = cart.getDeltaMovement();
+        double step = railStep(cart);
         double speed = currentSpeed(cart, dirX, dirZ);
-        double current = motion.x * dirX + motion.z * dirZ;
+        // All the values below are speeds: the movement of the next tick.
+        double current = step * (motion.x * dirX + motion.z * dirZ);
         double change = speed + impulse - current;
         // A pull does not slow the minecart, and a push does not make it faster.
         if (impulse > 0.0 ? change <= 0.0 : change >= 0.0) {
             return;
         }
-        Vec3 next = motion.add(dirX * change, 0.0, dirZ * change);
-        double limit = Math.max(cart.getMaxSpeedWithRail(), motion.horizontalDistance());
-        double horizontal = next.horizontalDistance();
+        Vec3 next = motion.add(dirX * change / step, 0.0, dirZ * change / step);
+        double limit = Math.max(cart.getMaxSpeedWithRail(), step * motion.horizontalDistance());
+        double horizontal = step * next.horizontalDistance();
         if (horizontal > limit) {
             next = new Vec3(next.x * limit / horizontal, next.y, next.z * limit / horizontal);
         }
