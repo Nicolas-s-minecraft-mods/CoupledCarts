@@ -3,10 +3,10 @@
   "category": "misc",
   "pattern": ["IPI", " B ", " M "],
   "key": {
-    "I": {"item": "minecraft:iron_block"},
-    "P": {"item": "minecraft:piston"},
-    "B": {"item": "minecraft:blast_furnace"},
-    "M": {"item": "minecraft:minecart"}
+    "I": "minecraft:iron_block",
+    "P": "minecraft:piston",
+    "B": "minecraft:blast_furnace",
+    "M": "minecraft:minecart"
   },
   "result": {"id": "coupledcarts:heavy_locomotive", "count": 1}
 }

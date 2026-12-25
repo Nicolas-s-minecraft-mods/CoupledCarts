@@ -38,6 +38,7 @@ public final class CoupledCarts {
         ModBlocks.register(modEventBus);
         ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
+        TrainChunks.register(modEventBus);
         modEventBus.addListener(CoupledCartsNetwork::register);
         // High priority: the stop action of a furnace minecart comes before the link actions.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, TrainStop::onEntityInteract);

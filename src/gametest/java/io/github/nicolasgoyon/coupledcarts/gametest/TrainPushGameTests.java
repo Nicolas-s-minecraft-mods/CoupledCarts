@@ -4,7 +4,6 @@ import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
 import com.mojang.logging.LogUtils;
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartEnds;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
@@ -12,17 +11,14 @@ import io.github.nicolasgoyon.coupledcarts.rail.TrainPush;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
 /**
@@ -32,8 +28,6 @@ import org.slf4j.Logger;
  * <p>Each test waits for a state of the train with a real-time limit of {@link #STATE_SECONDS}: the GameTest server
  * does not wait between two ticks, so a number of ticks is not a real time.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TrainPushGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** The real-time limit of a wait for a state of a train, in seconds. */
@@ -81,7 +75,7 @@ public final class TrainPushGameTests {
         helper.onEachTick(() -> {
             if (pushes[0] < PUSH_TICKS && !back.isRemoved()) {
                 pushes[0]++;
-                player.moveTo(back.getX() - direction * PUSH_DISTANCE, back.getY(), back.getZ());
+                player.snapTo(back.getX() - direction * PUSH_DISTANCE, back.getY(), back.getZ());
                 back.push(player);
             }
         });

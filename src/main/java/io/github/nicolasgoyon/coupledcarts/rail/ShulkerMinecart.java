@@ -3,10 +3,12 @@ package io.github.nicolasgoyon.coupledcarts.rail;
 import io.github.nicolasgoyon.coupledcarts.registry.ModItems;
 import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
@@ -18,10 +20,13 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * A minecart with a shulker box: 27 slots, with no color or with one of the 16 dye colors.
@@ -29,7 +34,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>The minecart keeps its items as a shulker box does. When it is removed (broken, destroyed, killed), it drops one
  * item with its items ({@link DataComponents#CONTAINER}), its color ({@link DataComponents#BASE_COLOR}) and its name.
  * Its stacks never drop one by one. An empty minecart drops its item only when it is broken and the game rule
- * {@code doEntityDrops} is true, as the other minecarts. A shulker box or a shulker box minecart cannot go into it.
+ * {@code entity_drops} is true, as the other minecarts. A shulker box or a shulker box minecart cannot go into it.
  *
  * <p>It has no loot table (see {@link StorageMinecart}).
  */
@@ -108,16 +113,23 @@ public class ShulkerMinecart extends StorageMinecart {
 
     @Override
     public BlockState getDefaultDisplayBlockState() {
-        return ShulkerBoxBlock.getBlockByColor(getColor()).defaultBlockState();
+        return shulkerBox(getColor()).defaultBlockState();
+    }
+
+    /** The vanilla shulker box of a color, or the shulker box with no dye for null. */
+    private static Block shulkerBox(@Nullable DyeColor color) {
+        return color == null ? Blocks.SHULKER_BOX
+                : BuiltInRegistries.BLOCK.getValue(
+                        Identifier.withDefaultNamespace(color.getSerializedName() + "_shulker_box"));
     }
 
     /** Damage destroys the minecart: it drops only its item, with its items (see {@link #remove}). */
     @Override
-    public void destroy(DamageSource source) {
+    public void destroy(ServerLevel level, DamageSource source) {
         broken = true;
-        kill();
+        kill(level);
         if (source.getDirectEntity() instanceof Player player) {
-            PiglinAi.angerNearbyPiglins(player, true);
+            PiglinAi.angerNearbyPiglins(level, player, true);
         }
     }
 
@@ -127,10 +139,10 @@ public class ShulkerMinecart extends StorageMinecart {
      */
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide && reason.shouldDestroy() && !isRemoved()) {
-            boolean drops = level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS);
+        if (level() instanceof ServerLevel level && reason.shouldDestroy() && !isRemoved()) {
+            boolean drops = level.getGameRules().get(GameRules.ENTITY_DROPS);
             if (!isEmpty() || (broken && drops)) {
-                spawnAtLocation(toItem());
+                spawnAtLocation(level, toItem());
             }
             clearContent();
         }
@@ -138,18 +150,19 @@ public class ShulkerMinecart extends StorageMinecart {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         DyeColor color = getColor();
         if (color != null) {
-            tag.putByte(COLOR_TAG, (byte) color.getId());
+            output.putByte(COLOR_TAG, (byte) color.getId());
         }
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        setColor(tag.contains(COLOR_TAG) ? DyeColor.byId(tag.getByte(COLOR_TAG)) : null);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        byte color = input.getByteOr(COLOR_TAG, (byte) -1);
+        setColor(color < 0 ? null : DyeColor.byId(color));
     }
 
     @Override

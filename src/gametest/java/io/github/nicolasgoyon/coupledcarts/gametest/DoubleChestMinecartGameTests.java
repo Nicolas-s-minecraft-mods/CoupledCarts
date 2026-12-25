@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_Z;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.DoubleChestMinecart;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
@@ -14,11 +13,10 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,12 +26,8 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the double chest minecart, on the template {@code coupledcarts:bench}. */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DoubleChestMinecartGameTests {
     private static final int SIZE = DoubleChestMinecart.SIZE;
 
@@ -49,7 +43,7 @@ public final class DoubleChestMinecartGameTests {
         helper.setBlock(hopper, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
         AtomicInteger given = new AtomicInteger();
         helper.onEachTick(() -> {
-            if (helper.getBlockEntity(hopper) instanceof HopperBlockEntity block && block.isEmpty()
+            if (TestSupport.blockEntity(helper, hopper) instanceof HopperBlockEntity block && block.isEmpty()
                     && given.get() < SIZE + 1) {
                 block.setItem(0, new ItemStack(Items.MINECART));
                 given.incrementAndGet();
@@ -62,7 +56,7 @@ public final class DoubleChestMinecartGameTests {
                         "The slot " + slot + " is not full");
             }
             helper.assertTrue(given.get() == SIZE + 1, "The hopper gives " + given.get() + " minecarts");
-            helper.assertTrue(helper.getBlockEntity(hopper) instanceof HopperBlockEntity block && !block.isEmpty(),
+            helper.assertTrue(TestSupport.blockEntity(helper, hopper) instanceof HopperBlockEntity block && !block.isEmpty(),
                     "The full minecart takes a 55th minecart");
             cart.clearContent();
             cart.discard();
@@ -79,7 +73,7 @@ public final class DoubleChestMinecartGameTests {
         DoubleChestMinecart cart = cartOnRail(helper);
         fill(cart, Items.COBBLESTONE, 1);
         helper.succeedWhen(() -> {
-            int inChest = helper.getBlockEntity(hopper.north()) instanceof Container chest
+            int inChest = TestSupport.blockEntity(helper, hopper.north()) instanceof Container chest
                     ? chest.countItem(Items.COBBLESTONE) : -1;
             helper.assertTrue(cart.isAlive(), "The minecart is removed");
             helper.assertTrue(inChest == SIZE && cart.isEmpty(),
@@ -99,12 +93,12 @@ public final class DoubleChestMinecartGameTests {
         DoubleChestMinecart broken = helper.spawn(ModEntities.DOUBLE_CHEST_MINECART.get(), new Vec3(4.5, 1.0, 2.5));
         DoubleChestMinecart killed = helper.spawn(ModEntities.DOUBLE_CHEST_MINECART.get(), new Vec3(12.5, 1.0, 2.5));
         killed.setLootTable(BuiltInLootTables.ABANDONED_MINESHAFT, 1L);
-        helper.assertTrue(killed.getLootTable() == null, "The minecart keeps a loot table");
+        helper.assertTrue(killed.getContainerLootTable() == null, "The minecart keeps a loot table");
         fill(broken, Items.COBBLESTONE, 64);
         fill(killed, Items.DIRT, 64);
-        broken.hurt(helper.getLevel().damageSources().explosion(null, null), 100.0F);
-        broken.hurt(helper.getLevel().damageSources().explosion(null, null), 100.0F);
-        killed.kill();
+        broken.hurtServer(helper.getLevel(), helper.getLevel().damageSources().explosion(null, null), 100.0F);
+        broken.hurtServer(helper.getLevel(), helper.getLevel().damageSources().explosion(null, null), 100.0F);
+        killed.kill(helper.getLevel());
         helper.runAtTickTime(5, () -> {
             helper.assertTrue(broken.isRemoved() && killed.isRemoved(), "A minecart is not removed");
             helper.assertTrue(count(helper, Items.COBBLESTONE) == SIZE * 64,

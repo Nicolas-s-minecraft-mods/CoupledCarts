@@ -1,11 +1,8 @@
 package io.github.nicolasgoyon.coupledcarts.rail;
 
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.block.PoweredRailBlock;
-import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The copper powered rail. Redstone powers it as a powered rail. Power goes along a line of copper powered rails and
@@ -27,14 +24,9 @@ public class CopperPoweredRailBlock extends PoweredRailBlock {
                 : Traction.DEFAULTS.copperRailForce();
     }
 
-    /** The speed cap in blocks per tick of a minecart on a copper powered rail. */
+    /** The speed cap in blocks per tick of a minecart on a copper powered rail (see {@link TrainSpeed#railSpeed}). */
     public static double maxSpeed() {
         return CoupledCartsConfig.SPEC.isLoaded() ? CoupledCartsConfig.COPPER_RAIL_MAX_SPEED.get()
                 : CoupledCartsConfig.COPPER_RAIL_MAX_SPEED_DEFAULT;
-    }
-
-    @Override
-    public float getRailMaxSpeed(BlockState state, Level level, BlockPos pos, AbstractMinecart cart) {
-        return (float) Math.min(maxSpeed(), super.getRailMaxSpeed(state, level, pos, cart));
     }
 }

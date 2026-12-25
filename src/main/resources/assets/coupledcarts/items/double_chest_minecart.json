@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "coupledcarts:item/double_chest_minecart",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -5207456
+      }
+    ]
+  }
+}

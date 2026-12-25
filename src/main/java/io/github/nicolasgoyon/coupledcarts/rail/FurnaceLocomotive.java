@@ -27,17 +27,12 @@ public class FurnaceLocomotive extends Locomotive {
 
     @Override
     protected int fuelValue(ItemStack stack) {
-        return stack.isEmpty() ? 0 : stack.getBurnTime(RecipeType.SMELTING);
+        return stack.isEmpty() ? 0 : stack.getBurnTime(RecipeType.SMELTING, level().fuelValues());
     }
 
     @Override
     protected Component fuelName() {
         return Component.translatable("coupledcarts.locomotive.furnace_fuel");
-    }
-
-    @Override
-    public Type getMinecartType() {
-        return Type.FURNACE;
     }
 
     @Override

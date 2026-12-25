@@ -1,11 +1,13 @@
 package io.github.nicolasgoyon.coupledcarts.rail;
 
+import com.mojang.serialization.MapCodec;
 import io.github.nicolasgoyon.coupledcarts.registry.ModItems;
-import net.minecraft.core.HolderLookup;
+import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -19,8 +21,12 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
  * the loot or the lock.
  */
 public class ShulkerMinecartRecipe extends CustomRecipe {
-    public ShulkerMinecartRecipe(CraftingBookCategory category) {
-        super(category);
+    private static final ShulkerMinecartRecipe INSTANCE = new ShulkerMinecartRecipe();
+    /** The serializer of the recipe. The recipe has no data. */
+    public static final RecipeSerializer<ShulkerMinecartRecipe> SERIALIZER =
+            new RecipeSerializer<>(MapCodec.unit(INSTANCE), StreamCodec.unit(INSTANCE));
+
+    private ShulkerMinecartRecipe() {
     }
 
     @Override
@@ -40,11 +46,11 @@ public class ShulkerMinecartRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingInput input) {
         ItemStack result = new ItemStack(ModItems.SHULKER_BOX_MINECART.get());
         for (ItemStack stack : input.items()) {
             if (isBox(stack)) {
-                result.set(DataComponents.BASE_COLOR, ShulkerBoxBlock.getColorFromItem(stack.getItem()));
+                result.set(DataComponents.BASE_COLOR, color(stack));
                 result.set(DataComponents.CONTAINER, stack.get(DataComponents.CONTAINER));
             }
         }
@@ -56,13 +62,14 @@ public class ShulkerMinecartRecipe extends CustomRecipe {
                 && !stack.has(DataComponents.CONTAINER_LOOT) && !stack.has(DataComponents.LOCK);
     }
 
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
+    /** The color of a shulker box, or null for no color. */
+    @Nullable
+    private static DyeColor color(ItemStack stack) {
+        return Block.byItem(stack.getItem()) instanceof ShulkerBoxBlock box ? box.getColor() : null;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
-        return ModItems.SHULKER_BOX_MINECART_RECIPE.get();
+    public RecipeSerializer<ShulkerMinecartRecipe> getSerializer() {
+        return SERIALIZER;
     }
 }

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -15,12 +14,15 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -205,7 +207,7 @@ public abstract class Locomotive extends AbstractMinecart {
 
     /** The effect of the rail under a minecart. */
     private static Traction.RailPower railPower(ServerLevel level, AbstractMinecart cart) {
-        BlockPos pos = cart.getCurrentRailPosition();
+        BlockPos pos = cart.getCurrentBlockPosOrRailBelow();
         BlockState state = level.getBlockState(pos);
         if (!cart.isOnRails() || !(state.getBlock() instanceof PoweredRailBlock rail) || rail.isActivatorRail()) {
             return Traction.RailPower.NONE;
@@ -217,8 +219,8 @@ public abstract class Locomotive extends AbstractMinecart {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
-        InteractionResult result = super.interact(player, hand);
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        InteractionResult result = super.interact(player, hand, location);
         if (result.consumesAction()) {
             return result;
         }
@@ -238,48 +240,37 @@ public abstract class Locomotive extends AbstractMinecart {
                     // Fuel starts a stopped locomotive, also when it is full.
                     setRunning(true, player.position());
                 }
-                player.displayClientMessage(Component.translatable("coupledcarts.locomotive.full"), true);
+                player.sendOverlayMessage(Component.translatable("coupledcarts.locomotive.full"));
                 return InteractionResult.CONSUME;
             }
             fuel += value;
             if (!running) {
                 setRunning(true, player.position());
             }
-            ItemStack remainder = stack.getCraftingRemainingItem();
-            if (remainder.isEmpty()) {
+            ItemStackTemplate remainder = stack.getItem().getCraftingRemainder(stack);
+            if (remainder == null) {
                 stack.consume(1, player);
             } else {
                 // A lava bucket gives back an empty bucket.
-                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, remainder));
+                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, remainder.create()));
             }
             entityData.set(DATA_BURNING, running && fuel > 0.0);
         } else {
             setRunning(!running, player.position());
         }
         if (running && fuel <= 0.0) {
-            player.displayClientMessage(Component.translatable("coupledcarts.locomotive.no_fuel", fuelName()), true);
+            player.sendOverlayMessage(Component.translatable("coupledcarts.locomotive.no_fuel", fuelName()));
         } else {
-            player.displayClientMessage(Component.translatable("coupledcarts.locomotive."
-                    + (running ? "running" : "stopped"), (int) (fuel / Math.max(stats.fuelPerBlock(), 1.0E-3))), true);
+            player.sendOverlayMessage(Component.translatable("coupledcarts.locomotive."
+                    + (running ? "running" : "stopped"), (int) (fuel / Math.max(stats.fuelPerBlock(), 1.0E-3))));
         }
         return InteractionResult.CONSUME;
     }
 
-    /** The locomotive sets its own speed: no vanilla slope. */
+    /** A locomotive pushes the minecarts that it touches as a vanilla furnace minecart. */
     @Override
-    public double getSlopeAdjustment() {
-        return 0.0;
-    }
-
-    /** The locomotive sets its own speed: no vanilla push or brake of the powered rails. */
-    @Override
-    public boolean shouldDoRailFunctions() {
-        return false;
-    }
-
-    @Override
-    public boolean canBeRidden() {
-        return false;
+    public boolean isFurnace() {
+        return true;
     }
 
     @Override
@@ -288,22 +279,22 @@ public abstract class Locomotive extends AbstractMinecart {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putDouble("Fuel", fuel);
-        tag.putBoolean("Running", running);
-        tag.putDouble("DirX", dirX);
-        tag.putDouble("DirZ", dirZ);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putDouble("Fuel", fuel);
+        output.putBoolean("Running", running);
+        output.putDouble("DirX", dirX);
+        output.putDouble("DirZ", dirZ);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        double saved = tag.getDouble("Fuel");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        double saved = input.getDoubleOr("Fuel", 0.0);
         fuel = Double.isFinite(saved) ? Math.max(0.0, saved) : 0.0;
-        running = tag.getBoolean("Running");
-        double x = tag.getDouble("DirX");
-        double z = tag.getDouble("DirZ");
+        running = input.getBooleanOr("Running", false);
+        double x = input.getDoubleOr("DirX", 0.0);
+        double z = input.getDoubleOr("DirZ", 0.0);
         double length = Math.sqrt(x * x + z * z);
         if (Double.isFinite(length) && length > MIN_MOVE) {
             dirX = x / length;

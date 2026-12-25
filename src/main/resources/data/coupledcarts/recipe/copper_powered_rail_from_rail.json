@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:rail"
-    },
-    {
-      "item": "minecraft:copper_ingot"
-    }
+    "minecraft:rail",
+    "minecraft:copper_ingot"
   ],
   "result": {
     "count": 1,

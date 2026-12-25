@@ -1,20 +1,24 @@
 package io.github.nicolasgoyon.coupledcarts.rail;
 
+import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.ChunkPos;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The optional chunk loading of the trains (config value {@code rails.loadChunks}, off by default).
@@ -57,14 +61,21 @@ public final class TrainChunks {
     private static final int STEP = 4;
     /** The distance of the tickets: 2 makes the chunk of the ticket tick its entities. */
     private static final int TICKET_DISTANCE = 2;
-    private static final TicketType<ChunkPos> TICKET =
-            TicketType.create("coupledcarts_train", Comparator.comparingLong(ChunkPos::toLong), LIFESPAN);
+    private static final DeferredRegister<TicketType> TICKET_TYPES =
+            DeferredRegister.create(Registries.TICKET_TYPE, CoupledCarts.MOD_ID);
+    /** The ticket loads its chunks and ticks them. It ends after its lifespan, also when its chunk is not loaded. */
+    private static final Supplier<TicketType> TICKET = TICKET_TYPES.register("train", () -> new TicketType(LIFESPAN,
+            TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_CAN_EXPIRE_IF_UNLOADED));
     /** The server tick of the last real movement of each locomotive that runs. */
     private static final Map<UUID, Integer> MOVED = new HashMap<>();
     /** The locomotives that give tickets, with the server tick of their last tickets. */
     private static final Map<UUID, Integer> LOADING = new HashMap<>();
 
     private TrainChunks() {
+    }
+
+    public static void register(IEventBus modEventBus) {
+        TICKET_TYPES.register(modEventBus);
     }
 
     /**
@@ -97,23 +108,23 @@ public final class TrainChunks {
         LOADING.put(id, now);
         LongSet chunks = new LongOpenHashSet();
         for (AbstractMinecart cart : train) {
-            chunks.add(ChunkPos.asLong(cart.blockPosition()));
+            chunks.add(ChunkPos.pack(cart.blockPosition()));
         }
         AbstractMinecart head = train.get(0);
         for (int distance = STEP; distance <= AHEAD; distance += STEP) {
-            chunks.add(ChunkPos.asLong(SectionPos.blockToSectionCoord(head.getX() + dirX * distance),
+            chunks.add(ChunkPos.pack(SectionPos.blockToSectionCoord(head.getX() + dirX * distance),
                     SectionPos.blockToSectionCoord(head.getZ() + dirZ * distance)));
         }
         for (long chunk : chunks) {
-            ChunkPos pos = new ChunkPos(chunk);
-            level.getChunkSource().addRegionTicket(TICKET, pos, TICKET_DISTANCE, pos);
+            level.getChunkSource().addTicketWithRadius(TICKET.get(), ChunkPos.unpack(chunk), TICKET_DISTANCE);
         }
     }
 
     /** Tells if a locomotive gave its tickets in this server tick or in the last server tick. */
     public static boolean isLoading(Entity locomotive) {
         Integer tick = LOADING.get(locomotive.getUUID());
-        return tick != null && locomotive.getServer() != null && locomotive.getServer().getTickCount() - tick <= 1;
+        return tick != null && locomotive.level() instanceof ServerLevel level
+                && level.getServer().getTickCount() - tick <= 1;
     }
 
     public static void onServerStopped(ServerStoppedEvent event) {

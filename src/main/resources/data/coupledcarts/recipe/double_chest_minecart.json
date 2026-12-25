@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {"item": "minecraft:chest_minecart"},
-    {"item": "minecraft:chest"}
+    "minecraft:chest_minecart",
+    "minecraft:chest"
   ],
   "result": {"id": "coupledcarts:double_chest_minecart", "count": 1}
 }

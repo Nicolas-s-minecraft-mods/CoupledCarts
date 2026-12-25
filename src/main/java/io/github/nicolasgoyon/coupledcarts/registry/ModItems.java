@@ -12,11 +12,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -27,26 +25,26 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CoupledCarts.MOD_ID);
 
-    public static final DeferredItem<CartItem> FURNACE_LOCOMOTIVE = ITEMS.register("furnace_locomotive",
-            () -> new CartItem(ModEntities.FURNACE_LOCOMOTIVE, new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<CartItem> HEAVY_LOCOMOTIVE = ITEMS.register("heavy_locomotive",
-            () -> new CartItem(ModEntities.HEAVY_LOCOMOTIVE, new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<CartItem> DOUBLE_CHEST_MINECART = ITEMS.register("double_chest_minecart",
-            () -> new CartItem(ModEntities.DOUBLE_CHEST_MINECART, new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<CartItem> ENDER_CHEST_MINECART = ITEMS.register("ender_chest_minecart",
-            () -> new CartItem(ModEntities.ENDER_CHEST_MINECART, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<CartItem> FURNACE_LOCOMOTIVE = ITEMS.registerItem("furnace_locomotive",
+            properties -> new CartItem(ModEntities.FURNACE_LOCOMOTIVE, properties.stacksTo(1)));
+    public static final DeferredItem<CartItem> HEAVY_LOCOMOTIVE = ITEMS.registerItem("heavy_locomotive",
+            properties -> new CartItem(ModEntities.HEAVY_LOCOMOTIVE, properties.stacksTo(1)));
+    public static final DeferredItem<CartItem> DOUBLE_CHEST_MINECART = ITEMS.registerItem("double_chest_minecart",
+            properties -> new CartItem(ModEntities.DOUBLE_CHEST_MINECART, properties.stacksTo(1)));
+    public static final DeferredItem<CartItem> ENDER_CHEST_MINECART = ITEMS.registerItem("ender_chest_minecart",
+            properties -> new CartItem(ModEntities.ENDER_CHEST_MINECART, properties.stacksTo(1)));
     public static final DeferredItem<BlockItem> COPPER_POWERED_RAIL =
             ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_POWERED_RAIL);
-    public static final DeferredItem<ShulkerMinecartItem> SHULKER_BOX_MINECART = ITEMS.register("shulker_box_minecart",
-            () -> new ShulkerMinecartItem(ModEntities.SHULKER_BOX_MINECART, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<ShulkerMinecartItem> SHULKER_BOX_MINECART = ITEMS.registerItem("shulker_box_minecart",
+            properties -> new ShulkerMinecartItem(ModEntities.SHULKER_BOX_MINECART, properties.stacksTo(1)));
 
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, CoupledCarts.MOD_ID);
 
     /** The special recipe of the shulker box minecart: it keeps the items and the color of the shulker box. */
-    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<ShulkerMinecartRecipe>>
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ShulkerMinecartRecipe>>
             SHULKER_BOX_MINECART_RECIPE = RECIPE_SERIALIZERS.register("shulker_box_minecart",
-                    () -> new SimpleCraftingRecipeSerializer<>(ShulkerMinecartRecipe::new));
+                    () -> ShulkerMinecartRecipe.SERIALIZER);
 
     private ModItems() {
     }

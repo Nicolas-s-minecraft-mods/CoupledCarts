@@ -1,6 +1,6 @@
 # Coupled Carts design
 
-Coupled Carts (mod id `coupledcarts`) is a mod for Minecraft 1.21.1 (NeoForge). It adds trains of minecarts with chain links, locomotives and storage minecarts. The mod needs no other mod.
+Coupled Carts (mod id `coupledcarts`) is a mod for Minecraft 26.1.2 (NeoForge). It adds trains of minecarts with chain links, locomotives and storage minecarts. The mod needs no other mod.
 
 The mod adds one rail: the copper powered rail. The player links minecarts with a chain to make a train. A locomotive of the mod at the front pulls the train. A vanilla furnace minecart pulls or pushes the train from any position in the train.
 
@@ -71,7 +71,7 @@ The mod adds one rail: the copper powered rail. The player links minecarts with 
 - The number of minecarts, their mass and their cargo do not change the acceleration or the top speed. A locomotive gets its top speed with all the trains up to `maxCarts` minecarts. A slope does not stop a train.
 - A locomotive that does not run or has no fuel brakes with its `acceleration` until the train stops.
 - The speed is never less than 0: a train does not slide back. The speed is never more than the speed cap of the train (see "Speed"). In a curve and on a slope, the cap is `curveSpeed`. This cap keeps the train on the rails.
-- The vanilla slope, powered rails and slowdown do not change the speed of the locomotive. The chains (see "Train") pull the minecarts behind it.
+- A mixin of `OldMinecartBehavior#moveAlongTrack` removes the vanilla slope and the powered rails for a locomotive. The vanilla slowdown does not change its speed. The chains (see "Train") pull the minecarts behind it.
 - A locomotive with a front link is a wagon of the train in front. It does not drive and burns no fuel.
 - The fuel burns for each block that the locomotive moves while it runs. It burns 8 units for each block, thus about 200 blocks for 1 coal.
 - A train that waits does not move, so its fuel does not burn. The exception is a locomotive that loads chunks (see "Loaded area"). The fuel is never more than `fuelCapacity`. A broken locomotive drops its item. Its fuel is lost.
@@ -138,7 +138,7 @@ Code: `CartInteraction`. One table gives the action of each right click on a min
 - Recipe: minecart and shulker box, with no shape. The result keeps the items and the color of the shulker box. A shulker box with a loot table or a lock does not match, because the minecart cannot keep the loot table or the lock.
 - The item and the dispenser place it on a rail as a vanilla minecart, with its items and its color.
 - The minecart keeps its items as a shulker box does. A player, a creative player, an explosion, lava, a cactus or `/kill` can remove it. Then it drops one item with its items, its color and its name.
-- Its stacks never drop one by one. An empty minecart drops its item only when damage destroys it and the game rule `doEntityDrops` is true.
+- Its stacks never drop one by one. An empty minecart drops its item only when damage destroys it and the game rule `entity_drops` is true.
 - The item cannot go into a shulker box, a bundle or a shulker box minecart, as a shulker box. A shulker box cannot go into the minecart. A destroyed item entity (for example in lava) drops its items, as a shulker box item.
 - The tooltip of the item shows the first 5 stacks and the number of the other stacks, as a shulker box item.
 - Hoppers, hopper minecarts and the item handlers of NeoForge fill it and empty it, with the same rule as a shulker box. It has no loot table, as the double chest minecart. It is a wagon of a train.
@@ -150,13 +150,14 @@ Code: `CartInteraction`. One table gives the action of each right click on a min
 - A right click opens the ender chest of the player (3 rows), as the ender chest block. Two players see their own ender chests in the same minecart.
 - The menu closes when the minecart goes away or when the player is too far from the minecart. This distance is the same as for the vanilla chest minecart.
 - The minecart holds no items: it is not a container. Hoppers, hopper minecarts, comparators and the item handlers of NeoForge have no access to it. Thus only the player can get the items of his ender chest.
-- A destroyed minecart drops only its item, not obsidian, when the game rule `doEntityDrops` is true. The ender chest of the player keeps its items.
+- A destroyed minecart drops only its item, not obsidian, when the game rule `entity_drops` is true. The ender chest of the player keeps its items.
 - It is a wagon of a train with no cargo.
 - It shows the vanilla ender chest on the minecart. The item has the icon of the chest minecart in a dark green color.
 
 ## Speed
 
-- Code: `TrainSpeed`, a mixin of `AbstractMinecart#getMaxSpeedWithRail`. The vanilla rails move a minecart in one straight step each tick, along the rail under it.
+- Code: `TrainSpeed`, a mixin of `OldMinecartBehavior#moveAlongTrack`. The vanilla rails move a minecart in one straight step each tick, along the rail under it.
+- The mod changes the default movement of the minecarts only. It does not support the experimental feature flag `minecart_improvements`, which replaces this movement.
 - The speed cap of the vanilla rails is 0.4 blocks per tick. Above this speed, a minecart can go past a curve or the top of a slope in one step and leave the rails.
 - Each tick, the locomotive gives a speed cap to all the minecarts of its train. The cap is `maxSpeed` of the locomotive (0.6 at most) when the rails are straight and flat in front of each minecart. The check examines `lookAhead` blocks.
 - In this distance, a curve, a slope or a junction in a curve position sets the cap to `curveSpeed` (0.4). The end of the rails also sets this cap. A chunk that is not loaded also sets this cap.
@@ -170,7 +171,7 @@ Code: `CartInteraction`. One table gives the action of each right click on a min
 
 ## Copper powered rail
 
-- Code: `CopperPoweredRailBlock`, a mixin of `AbstractMinecart#moveAlongTrack`. The copper powered rail is a powered rail with a lower push and a lower speed cap. Its material is more common than gold.
+- Code: `CopperPoweredRailBlock`, a mixin of `OldMinecartBehavior#moveAlongTrack`. The copper powered rail is a powered rail with a lower push and a lower speed cap. Its material is more common than gold.
 - Redstone powers it as a powered rail. Power goes along a line of copper powered rails and powered rails, up to 8 rails from the source.
 - With power, it adds `copperRailForce` (0.03) to the speed of a minecart each tick. The powered rail adds 0.06.
 - With no power, it brakes as a powered rail.

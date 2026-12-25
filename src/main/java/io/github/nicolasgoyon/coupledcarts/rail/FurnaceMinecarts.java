@@ -1,6 +1,6 @@
 package io.github.nicolasgoyon.coupledcarts.rail;
 
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 
 /**
  * The movement of the vanilla furnace minecart: tier 1 of the train speeds. The furnace locomotive is tier 2 and the
@@ -35,7 +35,7 @@ public final class FurnaceMinecarts {
 
     /** Tells if a furnace minecart has a push: it has fuel and moves by itself. */
     public static boolean isPushed(MinecartFurnace furnace) {
-        return furnace.xPush * furnace.xPush + furnace.zPush * furnace.zPush > MIN_PUSH_SQR;
+        return furnace.push.horizontalDistanceSqr() > MIN_PUSH_SQR;
     }
 
     /**

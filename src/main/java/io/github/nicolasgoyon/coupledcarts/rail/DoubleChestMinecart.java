@@ -11,7 +11,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 
 /**
  * A minecart with a double chest: 54 slots. See {@link StorageMinecart} for the rules of all the storage minecarts.
@@ -37,12 +36,6 @@ public class DoubleChestMinecart extends StorageMinecart {
     @Override
     public BlockState getDefaultDisplayBlockState() {
         return Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
-    }
-
-    /** The client draws a second chest above the bounding box: the culling box is 1 block taller. */
-    @Override
-    public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().expandTowards(0.0, 1.0, 0.0);
     }
 
     @Override

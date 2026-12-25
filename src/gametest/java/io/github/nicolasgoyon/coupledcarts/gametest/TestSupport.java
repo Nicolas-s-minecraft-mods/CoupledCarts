@@ -4,10 +4,13 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -18,6 +21,12 @@ final class TestSupport {
     private static final Map<GameTestInfo, Set<Object>> CHANGED_SETTINGS = new WeakHashMap<>();
 
     private TestSupport() {
+    }
+
+    /** The block entity at a position of the test, or null. */
+    @Nullable
+    static BlockEntity blockEntity(GameTestHelper helper, BlockPos pos) {
+        return helper.getLevel().getBlockEntity(helper.absolutePos(pos));
     }
 
     /**

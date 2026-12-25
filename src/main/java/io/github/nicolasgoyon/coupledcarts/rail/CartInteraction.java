@@ -2,8 +2,8 @@ package io.github.nicolasgoyon.coupledcarts.rail;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
@@ -101,7 +101,7 @@ public final class CartInteraction {
         if (stack.isEmpty()) {
             return hand == InteractionHand.MAIN_HAND ? Held.EMPTY_MAIN_HAND : Held.OTHER;
         }
-        if (stack.is(Items.CHAIN)) {
+        if (stack.is(Items.IRON_CHAIN)) {
             return Held.CHAIN;
         }
         if (stack.is(Tags.Items.TOOLS_SHEAR)) {

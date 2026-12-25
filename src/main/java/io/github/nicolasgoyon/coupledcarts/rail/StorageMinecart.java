@@ -2,16 +2,19 @@ package io.github.nicolasgoyon.coupledcarts.rail;
 
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A minecart of the mod with a container: the double chest minecart and the shulker box minecart. It works as the
@@ -35,32 +38,27 @@ public abstract class StorageMinecart extends AbstractMinecartContainer {
     }
 
     @Override
-    public Type getMinecartType() {
-        return Type.CHEST;
-    }
-
-    @Override
     public int getDefaultDisplayOffset() {
         return 8;
     }
 
     @Override
-    public void stopOpen(Player player) {
-        level().gameEvent(GameEvent.CONTAINER_CLOSE, position(), GameEvent.Context.of(player));
+    public void stopOpen(ContainerUser user) {
+        level().gameEvent(GameEvent.CONTAINER_CLOSE, position(), GameEvent.Context.of(user.getLivingEntity()));
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         InteractionResult result = interactWithContainerVehicle(player);
-        if (result.consumesAction()) {
+        if (result.consumesAction() && player.level() instanceof ServerLevel level) {
             gameEvent(GameEvent.CONTAINER_OPEN, player);
-            PiglinAi.angerNearbyPiglins(player, true);
+            PiglinAi.angerNearbyPiglins(level, player, true);
         }
         return result;
     }
 
     @Override
-    public void setLootTable(@Nullable ResourceKey<LootTable> lootTable) {
+    public void setContainerLootTable(@Nullable ResourceKey<LootTable> lootTable) {
         // No loot table: see the class comment.
     }
 

@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.coupledcarts.gametest;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
 import io.github.nicolasgoyon.coupledcarts.rail.TrainChunks;
@@ -8,15 +7,12 @@ import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the rules of the optional chunk loading of the trains (config value {@code rails.loadChunks}):
@@ -25,8 +21,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>Template {@code coupledcarts:express}: 48 × 5 × 48 blocks of air. Each test changes the shared config values,
  * so each test has its own batch and sets the values again at its start and at its end.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TrainChunkGameTests {
     private static final int SIZE = 48;
     private static final int LINE_Z = 2;
@@ -122,7 +116,7 @@ public final class TrainChunkGameTests {
 
     /** True when the locomotive is on an unpowered powered rail and has no motion. */
     private static boolean stopped(GameTestHelper helper, Locomotive locomotive) {
-        return helper.getLevel().getBlockState(locomotive.getCurrentRailPosition()).is(Blocks.POWERED_RAIL)
+        return helper.getLevel().getBlockState(locomotive.getCurrentBlockPosOrRailBelow()).is(Blocks.POWERED_RAIL)
                 && locomotive.getDeltaMovement().lengthSqr() == 0.0;
     }
 
