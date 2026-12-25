@@ -1,6 +1,6 @@
 {
   "coupledcarts.name": "Coupled Carts",
-  "fml.menu.mods.info.description.coupledcarts": "Des trains de wagonnets avec des attelages en chaîne, des locomotives et des wagonnets de stockage.",
+  "neoforge.screen.mods.info.description.coupledcarts": "Des trains de wagonnets avec des attelages en chaîne, des locomotives et des wagonnets de stockage.",
   "coupledcarts.configuration.title": "Configuration de Coupled Carts",
   "coupledcarts.configuration.rails": "Trains",
   "coupledcarts.configuration.bufferGap": "Écart tampon d'une chaîne",

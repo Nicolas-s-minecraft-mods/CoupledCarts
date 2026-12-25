@@ -1,6 +1,6 @@
 package io.github.nicolasgoyon.coupledcarts.rail;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,7 +17,7 @@ public record CartLink(Optional<UUID> front, Optional<UUID> back) {
     /** A minecart with no link. */
     public static final CartLink NONE = new CartLink(Optional.empty(), Optional.empty());
 
-    public static final Codec<CartLink> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final MapCodec<CartLink> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             UUIDUtil.CODEC.optionalFieldOf("front").forGetter(CartLink::front),
             UUIDUtil.CODEC.optionalFieldOf("back").forGetter(CartLink::back)
     ).apply(instance, CartLink::new));

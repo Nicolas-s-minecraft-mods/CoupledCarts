@@ -1,0 +1,11 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "coupledcarts:item/shulker_box_minecart",
+    "tints": [
+      {
+        "type": "coupledcarts:shulker_box_minecart"
+      }
+    ]
+  }
+}

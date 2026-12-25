@@ -1,28 +1,32 @@
 package io.github.nicolasgoyon.coupledcarts.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.entity.AbstractMinecartRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MinecartRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * Draws a locomotive as the vanilla furnace minecart, with a color on the block in the minecart: copper for the
  * furnace locomotive, steel for the heavy locomotive. The item has the icon of the vanilla furnace minecart in the
- * same color.
+ * same color (see the item definitions in {@code assets/coupledcarts/items}).
  */
-public final class LocomotiveRenderer<T extends Locomotive> extends MinecartRenderer<T> {
+public final class LocomotiveRenderer<T extends Locomotive>
+        extends AbstractMinecartRenderer<T, LocomotiveRenderState> {
     /** The color of the furnace locomotive, as ARGB. */
     static final int FURNACE_COLOR = 0xFFD98C66;
     /** The color of the heavy locomotive, as ARGB. */
@@ -31,29 +35,48 @@ public final class LocomotiveRenderer<T extends Locomotive> extends MinecartRend
     private static final Direction[] SIDES = {null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
         Direction.WEST, Direction.EAST};
 
-    private final float red;
-    private final float green;
-    private final float blue;
+    private final int color;
 
     public LocomotiveRenderer(EntityRendererProvider.Context context, int color) {
         super(context, ModelLayers.FURNACE_MINECART);
-        red = (color >> 16 & 0xFF) / 255.0F;
-        green = (color >> 8 & 0xFF) / 255.0F;
-        blue = (color & 0xFF) / 255.0F;
+        this.color = color;
     }
 
     @Override
-    protected void renderMinecartContents(T cart, float partialTicks, BlockState state, PoseStack poseStack,
-                                          MultiBufferSource buffer, int packedLight) {
-        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
-        VertexConsumer consumer = buffer.getBuffer(Sheets.solidBlockSheet());
-        RandomSource random = RandomSource.create(42L);
-        for (Direction side : SIDES) {
-            random.setSeed(42L);
-            for (BakedQuad quad : model.getQuads(state, side, random, ModelData.EMPTY, null)) {
-                consumer.putBulkData(poseStack.last(), quad, red, green, blue, 1.0F, packedLight,
-                        OverlayTexture.NO_OVERLAY);
+    public LocomotiveRenderState createRenderState() {
+        return new LocomotiveRenderState();
+    }
+
+    @Override
+    public void extractRenderState(T cart, LocomotiveRenderState state, float partialTicks) {
+        super.extractRenderState(cart, state, partialTicks);
+        state.blockParts.clear();
+        BlockState block = cart.getDisplayBlockState();
+        Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(block).collectParts(
+                BlockAndTintGetter.EMPTY, BlockPos.ZERO, block, RandomSource.create(42L), state.blockParts);
+    }
+
+    @Override
+    protected void submitMinecartContents(LocomotiveRenderState state, BlockModelRenderState blockModel,
+                                          PoseStack poseStack, SubmitNodeCollector collector, int lightCoords) {
+        // The collector keeps the geometry until the end of the frame. The state can change before.
+        List<BlockStateModelPart> parts = List.copyOf(state.blockParts);
+        collector.submitCustomGeometry(poseStack, Sheets.cutoutBlockSheet(), (pose, buffer) -> {
+            QuadInstance instance = new QuadInstance();
+            instance.setColor(color);
+            instance.setLightCoords(lightCoords);
+            instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
+            for (BlockStateModelPart part : parts) {
+                for (Direction side : SIDES) {
+                    for (BakedQuad quad : part.getQuads(side)) {
+                        buffer.putBakedQuad(pose, quad, instance);
+                    }
+                }
             }
+        });
+        if (state.outlineColor != 0) {
+            blockModel.submitOnlyOutline(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY,
+                    state.outlineColor);
         }
     }
 }

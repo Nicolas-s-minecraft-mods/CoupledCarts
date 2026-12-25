@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.RailShape;
@@ -265,7 +265,7 @@ public final class Trains {
     /** Tells if a minecart is a vanilla furnace minecart with a push: it has fuel and moves by itself. */
     private static boolean isPushed(AbstractMinecart cart) {
         return cart instanceof MinecartFurnace furnace
-                && furnace.xPush * furnace.xPush + furnace.zPush * furnace.zPush > MIN_FURNACE_PUSH_SQR;
+                && furnace.push.horizontalDistanceSqr() > MIN_FURNACE_PUSH_SQR;
     }
 
     /**
@@ -316,7 +316,7 @@ public final class Trains {
         int maxZ = SectionPos.blockToSectionCoord(cart.getZ() + radius);
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                if (!level.areEntitiesLoaded(ChunkPos.asLong(x, z))
+                if (!level.areEntitiesLoaded(ChunkPos.pack(x, z))
                         || !level.isPositionEntityTicking(new ChunkPos(x, z).getWorldPosition())) {
                     return false;
                 }
@@ -368,9 +368,9 @@ public final class Trains {
         }
         double nx = dx / horizontal;
         double nz = dz / horizontal;
-        double impulse = coupling.impulse(gap, nextSpeed(leader, nx, nz) - currentSpeed(follower, nx, nz));
+        double impulse = coupling.impulse(gap, nextSpeed(level, leader, nx, nz) - currentSpeed(follower, nx, nz));
         if (impulse != 0.0) {
-            accelerate(follower, nx, nz, impulse);
+            accelerate(level, follower, nx, nz, impulse);
         }
         return false;
     }
@@ -380,9 +380,9 @@ public final class Trains {
      * {@link #railStep}), limited to the speed limit of its rail. The motion of a furnace minecart is much more than
      * its speed, so the limit is necessary.
      */
-    private static double nextSpeed(AbstractMinecart cart, double nx, double nz) {
+    private static double nextSpeed(ServerLevel level, AbstractMinecart cart, double nx, double nz) {
         Vec3 motion = cart.getDeltaMovement();
-        double limit = cart.getMaxSpeedWithRail();
+        double limit = TrainSpeed.maxSpeed(level, cart);
         return Math.clamp(railStep(cart) * (motion.x * nx + motion.z * nz), -limit, limit);
     }
 
@@ -412,7 +412,8 @@ public final class Trains {
      * @param impulse the speed change toward the leader, in blocks per tick. A negative value moves the follower
      *                away from the leader.
      */
-    private static void accelerate(AbstractMinecart cart, double nx, double nz, double impulse) {
+    private static void accelerate(ServerLevel level, AbstractMinecart cart, double nx, double nz,
+                                   double impulse) {
         double dirX = nx;
         double dirZ = nz;
         double[] axis = railAxis(cart);
@@ -436,7 +437,7 @@ public final class Trains {
             return;
         }
         Vec3 next = motion.add(dirX * change / step, 0.0, dirZ * change / step);
-        double limit = Math.max(cart.getMaxSpeedWithRail(), step * motion.horizontalDistance());
+        double limit = Math.max(TrainSpeed.maxSpeed(level, cart), step * motion.horizontalDistance());
         double horizontal = step * next.horizontalDistance();
         if (horizontal > limit) {
             next = new Vec3(next.x * limit / horizontal, next.y, next.z * limit / horizontal);

@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -54,7 +54,7 @@ public final class TrainStop {
                 CartInteraction.action(player, furnace, event.getItemStack(), event.getHand());
         if (action == CartInteraction.Action.STOP_OR_START) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(!server));
+            event.setCancellationResult(InteractionResult.SUCCESS);
             if (server) {
                 if (isStopped(furnace)) {
                     start(furnace, player);
@@ -67,37 +67,35 @@ public final class TrainStop {
         if (server && isStopped(furnace) && action == CartInteraction.Action.ADD_FUEL) {
             // The vanilla interaction then adds the fuel and gives the push.
             furnace.removeData(ModAttachments.FURNACE_STOPPED);
-            player.displayClientMessage(Component.translatable("coupledcarts.furnace_minecart.running"), true);
+            player.sendOverlayMessage(Component.translatable("coupledcarts.furnace_minecart.running"));
         }
     }
 
     /** Tells if an item is a fuel of the vanilla furnace minecart. */
     static boolean isFurnaceMinecartFuel(ItemStack stack) {
-        return stack.is(Items.COAL) || stack.is(Items.CHARCOAL);
+        return stack.is(ItemTags.FURNACE_MINECART_FUEL);
     }
 
     private static void stop(MinecartFurnace furnace, Player player) {
         furnace.setData(ModAttachments.FURNACE_STOPPED, true);
-        furnace.xPush = 0.0;
-        furnace.zPush = 0.0;
+        furnace.push = Vec3.ZERO;
         if (furnace.level() instanceof ServerLevel level) {
             for (AbstractMinecart cart : train(level, furnace)) {
                 cart.setDeltaMovement(Vec3.ZERO);
             }
         }
-        player.displayClientMessage(Component.translatable("coupledcarts.furnace_minecart.stopped"), true);
+        player.sendOverlayMessage(Component.translatable("coupledcarts.furnace_minecart.stopped"));
     }
 
     private static void start(MinecartFurnace furnace, Player player) {
         furnace.removeData(ModAttachments.FURNACE_STOPPED);
         if (((MinecartFurnaceAccessor) furnace).coupledcarts$getFuel() <= 0) {
-            player.displayClientMessage(Component.translatable("coupledcarts.furnace_minecart.no_fuel"), true);
+            player.sendOverlayMessage(Component.translatable("coupledcarts.furnace_minecart.no_fuel"));
             return;
         }
         // The push of a vanilla furnace minecart that gets fuel: away from the player.
-        furnace.xPush = furnace.getX() - player.getX();
-        furnace.zPush = furnace.getZ() - player.getZ();
-        player.displayClientMessage(Component.translatable("coupledcarts.furnace_minecart.running"), true);
+        furnace.push = furnace.position().subtract(player.position()).horizontal();
+        player.sendOverlayMessage(Component.translatable("coupledcarts.furnace_minecart.running"));
     }
 
     /** The minecarts of the train of a minecart, or only the minecart when a minecart of the train is not loaded. */

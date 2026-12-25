@@ -1,12 +1,18 @@
 package io.github.nicolasgoyon.coupledcarts.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.FurnaceMinecarts;
 import io.github.nicolasgoyon.coupledcarts.rail.TrainStop;
+import io.github.nicolasgoyon.coupledcarts.registry.ModAttachments;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.attachment.AttachmentHolder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -32,9 +38,7 @@ abstract class MinecartFurnaceMixin extends AbstractMinecart {
     @Shadow
     private int fuel;
     @Shadow
-    public double xPush;
-    @Shadow
-    public double zPush;
+    public Vec3 push;
     /** The fuel during the tick of a stopped furnace minecart, or -1. */
     @Unique
     private int coupledcarts$keptFuel = -1;
@@ -60,8 +64,7 @@ abstract class MinecartFurnaceMixin extends AbstractMinecart {
         if (TrainStop.isStopped(furnace)) {
             coupledcarts$keptFuel = fuel;
             fuel = 0;
-            xPush = 0.0;
-            zPush = 0.0;
+            push = Vec3.ZERO;
         }
         // The movement of the last tick, with the corrections of the train.
         double dx = furnace.getX() - coupledcarts$lastX;
@@ -81,12 +84,27 @@ abstract class MinecartFurnaceMixin extends AbstractMinecart {
     }
 
     /**
-     * The speed cap on the rails. On the server, the cap of the acceleration. On the client, {@code maxSpeed} of the
-     * section {@code furnaceMinecart}.
+     * The speed cap on the rails: the cap of the acceleration, up to {@code maxSpeed} of the section
+     * {@code furnaceMinecart}. It is never more than the cap of the vanilla rails. In water, it is 75 % of this value,
+     * as for the vanilla furnace minecart.
      */
-    @Override
-    public float getCurrentCartSpeedCapOnRail() {
-        double max = CoupledCartsConfig.furnaceMinecart().maxSpeed();
-        return (float) (level().isClientSide() ? max : Math.min(max, coupledcarts$cap));
+    @ModifyReturnValue(method = "getMaxSpeed", at = @At("RETURN"))
+    private double coupledcarts$acceleratedCap(double vanilla, ServerLevel level) {
+        if (!isOnRails()) {
+            return vanilla;
+        }
+        double cap = Math.min(CoupledCartsConfig.furnaceMinecart().maxSpeed(), coupledcarts$cap);
+        return Math.min(getBehavior().getMaxSpeed(level), isInWater() ? cap * 0.75 : cap);
+    }
+
+    /**
+     * Reads the stop of a saved furnace minecart. A saved world can have the attachment as a value that is not in a
+     * compound tag, and NeoForge does not read such a value.
+     */
+    @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
+    private void coupledcarts$readSavedStop(ValueInput input, CallbackInfo info) {
+        if (ModAttachments.isSavedStop(input.childOrEmpty(AttachmentHolder.ATTACHMENTS_NBT_KEY))) {
+            setData(ModAttachments.FURNACE_STOPPED, true);
+        }
     }
 }

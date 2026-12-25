@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_Z;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
@@ -13,22 +12,19 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartChest;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the furnace locomotive.
@@ -37,8 +33,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * air. The test builds flat rails at y = 1 from x = 1 to x = 29, then a slope of 1 block in 1 that goes up 12 blocks
  * to the east, then flat rails at y = 13. Template {@code coupledcarts:express}: 48 × 5 × 48 blocks of air.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class LocomotiveGameTests {
     private static final int CLIMB_Z = 2;
     private static final int SLOPE_X = 30;
@@ -156,7 +150,7 @@ public final class LocomotiveGameTests {
                     stopX.set(locomotive.getX());
                     ServerPlayer player = TrainGameTests.survivalPlayer(helper, new Vec3(1.5, 1.0, BENCH_Z + 1.5));
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 2));
-                    player.interactOn(locomotive, InteractionHand.MAIN_HAND);
+                    player.interactOn(locomotive, InteractionHand.MAIN_HAND, Vec3.ZERO);
                     helper.assertTrue(player.getMainHandItem().getCount() == 1, "The fuel does not use 1 coal");
                     helper.getLevel().getServer().getPlayerList().remove(player);
                 })
@@ -180,11 +174,11 @@ public final class LocomotiveGameTests {
         List<AbstractMinecart> train = train(helper, 4.5, BENCH_Z, 1, false);
         Locomotive locomotive = (Locomotive) train.get(0);
         MinecartChest wagon = (MinecartChest) train.get(1);
-        wagon.setLootTable(BuiltInLootTables.ABANDONED_MINESHAFT);
+        wagon.setContainerLootTable(BuiltInLootTables.ABANDONED_MINESHAFT);
         locomotive.setFuel(0.0);
         ServerPlayer player = TrainGameTests.survivalPlayer(helper, new Vec3(1.5, 1.0, BENCH_Z + 1.5));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LAVA_BUCKET));
-        player.interactOn(locomotive, InteractionHand.MAIN_HAND);
+        player.interactOn(locomotive, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "The player does not get the empty bucket");
         helper.assertTrue(locomotive.fuel() == 20000.0, "The lava bucket gives " + locomotive.fuel() + " fuel");
         // Fuel starts a stopped locomotive.
@@ -192,8 +186,8 @@ public final class LocomotiveGameTests {
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.runAtTickTime(20, () -> {
             helper.assertTrue(locomotive.getX() > 5.0 + helper.absoluteVec(Vec3.ZERO).x, "The locomotive does not move");
-            helper.assertTrue(wagon.getLootTable() != null, "The locomotive generates the loot of the wagon");
-            wagon.setLootTable(null);
+            helper.assertTrue(wagon.getContainerLootTable() != null, "The locomotive generates the loot of the wagon");
+            wagon.setContainerLootTable(null);
             clear(helper, train);
             helper.succeed();
         });
@@ -305,7 +299,7 @@ public final class LocomotiveGameTests {
         Vec3 at = helper.relativeVec(locomotive.position()).add(-1.0, 0.0, 1.0);
         ServerPlayer player = TrainGameTests.survivalPlayer(helper, at);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.interactOn(locomotive, InteractionHand.MAIN_HAND);
+        player.interactOn(locomotive, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(((Locomotive) locomotive).isRunning(), "The right click does not start the locomotive");
         helper.getLevel().getServer().getPlayerList().remove(player);
     }

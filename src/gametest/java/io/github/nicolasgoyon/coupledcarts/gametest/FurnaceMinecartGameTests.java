@@ -2,7 +2,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.FurnaceMinecarts;
@@ -11,21 +10,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartChest;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the vanilla furnace minecart ({@link FurnaceMinecarts}): tier 1 of the train speeds, and the stop
@@ -34,8 +30,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>Template {@code coupledcarts:express}: 48 × 5 × 48 blocks of air. Each test builds a floor of stone at y = 0
  * and a line of rails at y = 1 from x = 1 to x = 46.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class FurnaceMinecartGameTests {
     private static final int LINE_Z = 2;
     private static final double SPACING = 1.5;
@@ -122,18 +116,15 @@ public final class FurnaceMinecartGameTests {
     }
 
     /**
-     * A player next to the minecart sends the packets of a right click with an empty hand while the player sneaks.
-     * The client sends "interact at" first, and "interact" when the first packet does not consume the click.
+     * A player next to the minecart sends the packet of a right click with an empty hand while the player sneaks.
      */
     private static void sneakClick(GameTestHelper helper, AbstractMinecart cart) {
         ServerPlayer player = TrainGameTests.survivalPlayer(helper,
                 helper.relativeVec(cart.position()).add(-1.0, 0.0, 1.0));
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         Vec3 hit = new Vec3(0.0, 0.35, 0.0);
-        player.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(cart, true,
-                InteractionHand.MAIN_HAND, hit));
-        player.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(cart, true,
-                InteractionHand.MAIN_HAND));
+        player.connection.handleInteract(
+                new ServerboundInteractPacket(cart.getId(), InteractionHand.MAIN_HAND, hit, true));
         helper.getLevel().getServer().getPlayerList().remove(player);
     }
 

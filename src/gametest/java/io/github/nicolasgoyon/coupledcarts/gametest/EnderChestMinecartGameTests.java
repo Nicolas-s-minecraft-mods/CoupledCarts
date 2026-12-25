@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_Z;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.EnderChestMinecart;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
@@ -13,8 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -23,8 +20,8 @@ import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartChest;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,12 +33,8 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the ender chest minecart, on the template {@code coupledcarts:bench}. */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class EnderChestMinecartGameTests {
     private EnderChestMinecartGameTests() {
     }
@@ -88,8 +81,8 @@ public final class EnderChestMinecartGameTests {
         TrainGameTests.floor(helper, 24, 8);
         EnderChestMinecart cart = cartOnRail(helper, 4);
         helper.assertFalse(cart instanceof Container, "The minecart is a container");
-        helper.assertTrue(cart.getCapability(Capabilities.ItemHandler.ENTITY, null) == null
-                && cart.getCapability(Capabilities.ItemHandler.ENTITY_AUTOMATION, Direction.UP) == null,
+        helper.assertTrue(cart.getCapability(Capabilities.Item.ENTITY, null) == null
+                && cart.getCapability(Capabilities.Item.ENTITY_AUTOMATION, Direction.UP) == null,
                 "The minecart has an item handler");
         // A player with items in the ender chest opens the minecart: the hoppers must not see these items.
         ServerPlayer player = TrainGameTests.survivalPlayer(helper, new Vec3(4.5, 1.0, BENCH_Z + 1.5));
@@ -127,8 +120,8 @@ public final class EnderChestMinecartGameTests {
         EnderChestMinecart exploded = helper.spawn(ModEntities.ENDER_CHEST_MINECART.get(), new Vec3(6.5, 1.0, 2.5));
         for (int i = 0; i < 2; i++) {
             // A second hit after the destruction must not drop more items.
-            hit.hurt(sources.playerAttack(player), 100.0F);
-            exploded.hurt(sources.explosion(null, null), 100.0F);
+            hit.hurtServer(helper.getLevel(), sources.playerAttack(player), 100.0F);
+            exploded.hurtServer(helper.getLevel(), sources.explosion(null, null), 100.0F);
         }
         helper.succeedWhen(() -> {
             List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
@@ -177,9 +170,9 @@ public final class EnderChestMinecartGameTests {
     /** The player opens the minecart with an empty hand. Returns the open menu. */
     private static ChestMenu open(ServerPlayer player, EnderChestMinecart cart) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.interactOn(cart, InteractionHand.MAIN_HAND);
+        player.interactOn(cart, InteractionHand.MAIN_HAND, Vec3.ZERO);
         if (!(player.containerMenu instanceof ChestMenu menu)) {
-            throw new GameTestAssertException("The minecart does not open a chest menu: " + player.containerMenu);
+            throw new IllegalStateException("The minecart does not open a chest menu: " + player.containerMenu);
         }
         return menu;
     }
@@ -190,7 +183,7 @@ public final class EnderChestMinecartGameTests {
     private static void hoppers(GameTestHelper helper, int x) {
         BlockPos above = new BlockPos(x, 2, BENCH_Z);
         helper.setBlock(above, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
-        if (helper.getBlockEntity(above) instanceof HopperBlockEntity hopper) {
+        if (TestSupport.blockEntity(helper, above) instanceof HopperBlockEntity hopper) {
             hopper.setItem(0, new ItemStack(Items.APPLE));
         }
         BlockPos below = new BlockPos(x, 0, BENCH_Z);
@@ -200,13 +193,13 @@ public final class EnderChestMinecartGameTests {
 
     /** The count of apples in the hopper above the rail at x. */
     private static int apples(GameTestHelper helper, int x) {
-        return helper.getBlockEntity(new BlockPos(x, 2, BENCH_Z)) instanceof HopperBlockEntity hopper
+        return TestSupport.blockEntity(helper, new BlockPos(x, 2, BENCH_Z)) instanceof HopperBlockEntity hopper
                 ? hopper.countItem(Items.APPLE) : -1;
     }
 
     /** The count of an item in the chest after the hopper below the rail at x. */
     private static int count(GameTestHelper helper, int x, Item item) {
-        return helper.getBlockEntity(new BlockPos(x, 0, BENCH_Z - 1)) instanceof Container chest
+        return TestSupport.blockEntity(helper, new BlockPos(x, 0, BENCH_Z - 1)) instanceof Container chest
                 ? chest.countItem(item) : -1;
     }
 }

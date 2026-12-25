@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.coupledcarts.rail;
 import io.github.nicolasgoyon.coupledcarts.registry.ModItems;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -15,7 +16,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A minecart with an ender chest. It opens the ender chest of the player who uses it, as the ender chest block. Two
@@ -54,11 +56,6 @@ public class EnderChestMinecart extends AbstractMinecart {
     }
 
     @Override
-    public Type getMinecartType() {
-        return Type.CHEST;
-    }
-
-    @Override
     public BlockState getDefaultDisplayBlockState() {
         return Blocks.ENDER_CHEST.defaultBlockState().setValue(EnderChestBlock.FACING, Direction.NORTH);
     }
@@ -70,8 +67,8 @@ public class EnderChestMinecart extends AbstractMinecart {
 
     /** Opens the ender chest of the player. */
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
-        if (level().isClientSide) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (!(level() instanceof ServerLevel level)) {
             return InteractionResult.SUCCESS;
         }
         PlayerEnderChestContainer chest = player.getEnderChestInventory();
@@ -80,14 +77,14 @@ public class EnderChestMinecart extends AbstractMinecart {
         player.openMenu(new SimpleMenuProvider((id, inventory, user) -> new Menu(id, inventory, chest, this), TITLE));
         player.awardStat(Stats.OPEN_ENDERCHEST);
         gameEvent(GameEvent.CONTAINER_OPEN, player);
-        PiglinAi.angerNearbyPiglins(player, true);
+        PiglinAi.angerNearbyPiglins(level, player, true);
         playChestSound(SoundEvents.ENDER_CHEST_OPEN);
         return InteractionResult.CONSUME;
     }
 
     private void playChestSound(SoundEvent sound) {
         level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.BLOCKS, 0.5F,
-                level().random.nextFloat() * 0.1F + 0.9F);
+                level().getRandom().nextFloat() * 0.1F + 0.9F);
     }
 
     /**
@@ -104,13 +101,13 @@ public class EnderChestMinecart extends AbstractMinecart {
 
         @Override
         public boolean stillValid(Player player) {
-            return super.stillValid(player) && player.canInteractWithEntity(cart, REACH);
+            return super.stillValid(player) && player.isWithinEntityInteractionRange(cart, REACH);
         }
 
         @Override
         public void removed(Player player) {
             super.removed(player);
-            if (!player.level().isClientSide) {
+            if (!player.level().isClientSide()) {
                 cart.level().gameEvent(GameEvent.CONTAINER_CLOSE, cart.position(), GameEvent.Context.of(player));
                 cart.playChestSound(SoundEvents.ENDER_CHEST_CLOSE);
             }

@@ -3,9 +3,9 @@
   "category": "misc",
   "pattern": ["IPI", "IFI"],
   "key": {
-    "I": {"item": "minecraft:iron_ingot"},
-    "P": {"item": "minecraft:piston"},
-    "F": {"item": "minecraft:furnace_minecart"}
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "F": "minecraft:furnace_minecart"
   },
   "result": {"id": "coupledcarts:furnace_locomotive", "count": 1}
 }

@@ -1,13 +1,11 @@
 package io.github.nicolasgoyon.coupledcarts.gametest;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
 import io.github.nicolasgoyon.coupledcarts.rail.TrainChunks;
 import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,17 +13,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -36,8 +34,6 @@ import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for a train at the edge of the loaded area.
@@ -62,11 +58,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * test is a safety limit only. In such a test, a wait that does not depend on the chunks has its own tick limit
  * ({@link #withinTicks}).
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TrainLoadingGameTests {
-    private static final TicketType<ChunkPos> FAR_CHUNK =
-            TicketType.create("coupledcarts_far_chunk", Comparator.comparingLong(ChunkPos::toLong));
+    private static final TicketType FAR_CHUNK =
+            new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION);
     /** The distance in blocks along X from the test to the chunk {@code west}. */
     private static final int FAR_OFFSET = 2048;
     /** The radius in chunks with no loaded chunk around the 2 chunks of a test, before the test. */
@@ -84,7 +78,7 @@ public final class TrainLoadingGameTests {
     private static final int STEP_TICKS = 2400;
     /** The number of chunks to the west of {@code west} that the train of the chunk loading test uses. */
     private static final int LOADING_WEST_CHUNKS = 11;
-    /** The chunks that the earlier tests used, as {@link ChunkPos#toLong()}. Only for the server thread. */
+    /** The chunks that the earlier tests used, as {@link ChunkPos#pack()}. Only for the server thread. */
     private static final Set<Long> USED = new HashSet<>();
 
     private TrainLoadingGameTests() {
@@ -112,9 +106,9 @@ public final class TrainLoadingGameTests {
                     TrainGameTests.assertLinked(helper, carts.get(0), carts.get(1));
                     // The furnace minecart moves away from the player: toward the west.
                     ServerPlayer player = TrainGameTests.survivalPlayer(helper, Vec3.ZERO);
-                    player.moveTo(furnace.getX() + 1.0, furnace.getY(), furnace.getZ());
+                    player.snapTo(furnace.getX() + 1.0, furnace.getY(), furnace.getZ());
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 4));
-                    player.interactOn(furnace, InteractionHand.MAIN_HAND);
+                    player.interactOn(furnace, InteractionHand.MAIN_HAND, Vec3.ZERO);
                     helper.getLevel().getServer().getPlayerList().remove(player);
                     start.add(furnace.position());
                 })
@@ -188,7 +182,7 @@ public final class TrainLoadingGameTests {
         Far far = new Far(helper);
         far.ticket(far.west, 2);
         // The rails go 7 chunks to the west of west, and the train loads up to 2 chunks in front of the rails.
-        far.preload(far.west.x - LOADING_WEST_CHUNKS, far.east.x + 2);
+        far.preload(far.west.x() - LOADING_WEST_CHUNKS, far.east.x() + 2);
         for (int x = -100; x < 24; x++) {
             far.rail(x, 0, RailShape.EAST_WEST);
         }
@@ -236,7 +230,7 @@ public final class TrainLoadingGameTests {
                 // change of the chunk status occurs some ticks after the ticket.
                 .thenWaitUntil(withinTicks(helper, () -> {
                     ahead.clear();
-                    ahead.add(new ChunkPos(BlockPos.containing(carts.get(0).getX() - TrainChunks.AHEAD, 0,
+                    ahead.add(ChunkPos.containing(BlockPos.containing(carts.get(0).getX() - TrainChunks.AHEAD, 0,
                             carts.get(0).getZ())));
                     helper.assertTrue(isEntityTicking(far, ahead.get(0)),
                             "The chunk in front of the locomotive does not tick its entities");
@@ -443,7 +437,7 @@ public final class TrainLoadingGameTests {
                 });
         sequence = thenWaitForChunks(sequence, () -> assertUnloaded(helper, carts.get(1)))
                 .thenExecute(() -> {
-                    carts.get(0).kill();
+                    carts.get(0).kill(helper.getLevel());
                     helper.assertTrue(far.chains() == 1, "The destroyed minecart drops " + far.chains() + " chains");
                     // The chunks next to east also tick their entities.
                     far.ticket(far.east, 3);
@@ -496,10 +490,10 @@ public final class TrainLoadingGameTests {
             TrainChunkGameTests.resetOptions(helper);
             this.helper = helper;
             this.level = helper.getLevel();
-            this.west = freeChunk(level, new ChunkPos(helper.absolutePos(BlockPos.ZERO).offset(FAR_OFFSET, 0, 0)));
-            this.east = new ChunkPos(west.x + 1, west.z);
-            level.getChunk(west.x, west.z);
-            level.getChunk(east.x, east.z);
+            this.west = freeChunk(level, ChunkPos.containing(helper.absolutePos(BlockPos.ZERO).offset(FAR_OFFSET, 0, 0)));
+            this.east = new ChunkPos(west.x() + 1, west.z());
+            level.getChunk(west.x(), west.z());
+            level.getChunk(east.x(), east.z());
             this.z = west.getMiddleBlockZ();
             this.y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, west.getMinBlockX(), z);
         }
@@ -513,10 +507,10 @@ public final class TrainLoadingGameTests {
          */
         private static ChunkPos freeChunk(ServerLevel level, ChunkPos start) {
             for (int step = 0; step < 64; step++) {
-                ChunkPos candidate = new ChunkPos(start.x, start.z + step * (2 * FREE_RADIUS + 1));
+                ChunkPos candidate = new ChunkPos(start.x(), start.z() + step * (2 * FREE_RADIUS + 1));
                 if (isFree(level, candidate)) {
-                    USED.add(candidate.toLong());
-                    USED.add(ChunkPos.asLong(candidate.x + 1, candidate.z));
+                    USED.add(candidate.pack());
+                    USED.add(ChunkPos.pack(candidate.x() + 1, candidate.z()));
                     return candidate;
                 }
             }
@@ -524,9 +518,9 @@ public final class TrainLoadingGameTests {
         }
 
         private static boolean isFree(ServerLevel level, ChunkPos chunk) {
-            for (int x = chunk.x - FREE_RADIUS; x <= chunk.x + 1 + FREE_RADIUS; x++) {
-                for (int z = chunk.z - FREE_RADIUS; z <= chunk.z + FREE_RADIUS; z++) {
-                    if (level.getChunkSource().hasChunk(x, z) || USED.contains(ChunkPos.asLong(x, z))) {
+            for (int x = chunk.x() - FREE_RADIUS; x <= chunk.x() + 1 + FREE_RADIUS; x++) {
+                for (int z = chunk.z() - FREE_RADIUS; z <= chunk.z() + FREE_RADIUS; z++) {
+                    if (level.getChunkSource().hasChunk(x, z) || USED.contains(ChunkPos.pack(x, z))) {
                         return false;
                     }
                 }
@@ -540,14 +534,14 @@ public final class TrainLoadingGameTests {
         }
 
         void ticket(ChunkPos chunk, int distance) {
-            level.getChunkSource().addRegionTicket(FAR_CHUNK, chunk, distance, chunk);
-            level.getChunk(chunk.x, chunk.z);
-            tickets.add(new int[] {chunk.x, chunk.z, distance});
+            level.getChunkSource().addTicketWithRadius(FAR_CHUNK, chunk, distance);
+            level.getChunk(chunk.x(), chunk.z());
+            tickets.add(new int[] {chunk.x(), chunk.z(), distance});
         }
 
         void removeTicket(ChunkPos chunk, int distance) {
-            level.getChunkSource().removeRegionTicket(FAR_CHUNK, chunk, distance, chunk);
-            tickets.removeIf(t -> t[0] == chunk.x && t[1] == chunk.z && t[2] == distance);
+            level.getChunkSource().removeTicketWithRadius(FAR_CHUNK, chunk, distance);
+            tickets.removeIf(t -> t[0] == chunk.x() && t[1] == chunk.z() && t[2] == distance);
         }
 
         /** Places a rail. {@link #fixRails()} gives it its shape again. */
@@ -568,18 +562,18 @@ public final class TrainLoadingGameTests {
 
         /** Adds a minecart at X relative to the west side of {@code west}, at the ground surface plus dy. */
         <T extends AbstractMinecart> T spawn(EntityType<T> type, double x, double dy) {
-            T cart = type.create(level);
+            T cart = type.create(level, EntitySpawnReason.COMMAND);
             if (cart == null) {
                 throw new IllegalStateException("No minecart of type " + type);
             }
-            cart.moveTo(west.getMinBlockX() + x, y + dy, z + 0.5);
+            cart.snapTo(west.getMinBlockX() + x, y + dy, z + 0.5);
             level.addFreshEntity(cart);
             return cart;
         }
 
         /** Fails until the 2 chunks have their entities loaded. */
         void assertLoaded() {
-            helper.assertTrue(level.areEntitiesLoaded(west.toLong()) && level.areEntitiesLoaded(east.toLong()),
+            helper.assertTrue(level.areEntitiesLoaded(west.pack()) && level.areEntitiesLoaded(east.pack()),
                     "The entities of the far chunks are not loaded");
         }
 
@@ -587,10 +581,10 @@ public final class TrainLoadingGameTests {
         void assertEdgeReady() {
             BlockPos westPos = west.getMiddleBlockPosition(y);
             BlockPos eastPos = east.getMiddleBlockPosition(y);
-            helper.assertTrue(level.isPositionEntityTicking(westPos) && level.areEntitiesLoaded(east.toLong())
+            helper.assertTrue(level.isPositionEntityTicking(westPos) && level.areEntitiesLoaded(east.pack())
                             && !level.isPositionEntityTicking(eastPos),
                     "The far chunks are not ready: west ticks " + level.isPositionEntityTicking(westPos)
-                            + ", east loaded " + level.areEntitiesLoaded(east.toLong()) + ", east ticks "
+                            + ", east loaded " + level.areEntitiesLoaded(east.pack()) + ", east ticks "
                             + level.isPositionEntityTicking(eastPos));
         }
 
@@ -611,9 +605,9 @@ public final class TrainLoadingGameTests {
 
         /** The number of chains on the ground in the 2 chunks. */
         int chains() {
-            AABB area = new AABB(west.getMinBlockX(), level.getMinBuildHeight(), west.getMinBlockZ(),
-                    east.getMaxBlockX() + 1, level.getMaxBuildHeight(), east.getMaxBlockZ() + 1);
-            return level.getEntitiesOfClass(ItemEntity.class, area, item -> item.getItem().is(Items.CHAIN))
+            AABB area = new AABB(west.getMinBlockX(), level.getMinY(), west.getMinBlockZ(),
+                    east.getMaxBlockX() + 1, level.getMaxY() + 1, east.getMaxBlockZ() + 1);
+            return level.getEntitiesOfClass(ItemEntity.class, area, item -> item.getItem().is(Items.IRON_CHAIN))
                     .stream().mapToInt(item -> item.getItem().getCount()).sum();
         }
 
@@ -626,9 +620,9 @@ public final class TrainLoadingGameTests {
         /** Removes the minecarts and the chains. */
         void clearEntities(List<AbstractMinecart> carts) {
             TrainGameTests.clear(helper, carts);
-            AABB area = new AABB(west.getMinBlockX(), level.getMinBuildHeight(), west.getMinBlockZ(),
-                    east.getMaxBlockX() + 1, level.getMaxBuildHeight(), east.getMaxBlockZ() + 1);
-            level.getEntitiesOfClass(ItemEntity.class, area, item -> item.getItem().is(Items.CHAIN))
+            AABB area = new AABB(west.getMinBlockX(), level.getMinY(), west.getMinBlockZ(),
+                    east.getMaxBlockX() + 1, level.getMaxY() + 1, east.getMaxBlockZ() + 1);
+            level.getEntitiesOfClass(ItemEntity.class, area, item -> item.getItem().is(Items.IRON_CHAIN))
                     .forEach(ItemEntity::discard);
         }
 
@@ -646,10 +640,10 @@ public final class TrainLoadingGameTests {
         void preload(int fromX, int toX) {
             for (int x = fromX; x <= toX; x++) {
                 for (int dz = -2; dz <= 2; dz++) {
-                    ChunkPos chunk = new ChunkPos(x, west.z + dz);
-                    USED.add(chunk.toLong());
-                    level.getChunkSource().addRegionTicket(FAR_CHUNK, chunk, 0, chunk);
-                    tickets.add(new int[] {chunk.x, chunk.z, 0});
+                    ChunkPos chunk = new ChunkPos(x, west.z() + dz);
+                    USED.add(chunk.pack());
+                    level.getChunkSource().addTicketWithRadius(FAR_CHUNK, chunk, 0);
+                    tickets.add(new int[] {chunk.x(), chunk.z(), 0});
                     preloaded.add(chunk);
                 }
             }
@@ -658,8 +652,8 @@ public final class TrainLoadingGameTests {
         /** Fails until the chunks of {@link #preload} are complete and have their entities loaded. */
         void assertPreloaded() {
             for (ChunkPos chunk : preloaded) {
-                helper.assertTrue(level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null
-                        && level.areEntitiesLoaded(chunk.toLong()), "The chunk " + chunk + " is not loaded");
+                helper.assertTrue(level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) != null
+                        && level.areEntitiesLoaded(chunk.pack()), "The chunk " + chunk + " is not loaded");
             }
         }
     }

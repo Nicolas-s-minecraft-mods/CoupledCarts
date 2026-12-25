@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "coupledcarts:item/heavy_locomotive",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -7562573
+      }
+    ]
+  }
+}

@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_Z;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.mixin.MinecartFurnaceAccessor;
 import io.github.nicolasgoyon.coupledcarts.rail.CartEnds;
@@ -14,29 +13,28 @@ import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the stop of a train at its destination ({@link TrainStop}).
  *
  * <p>Template {@code coupledcarts:bench}: 24 × 4 × 8 blocks of air, for one straight track.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TrainStopGameTests {
     /** The largest movement of a stopped minecart in one tick, in blocks. */
     private static final double STILL = 1.0E-4;
@@ -100,7 +98,7 @@ public final class TrainStopGameTests {
         helper.assertTrue(!locomotive.isRunning(), "The new locomotive runs");
         ServerPlayer player = TrainGameTests.survivalPlayer(helper, new Vec3(4.5, 1.0, BENCH_Z + 1.5));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 2));
-        player.interactOn(locomotive, InteractionHand.MAIN_HAND);
+        player.interactOn(locomotive, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.assertTrue(locomotive.isRunning(), "The coal does not start the locomotive");
         helper.assertTrue(locomotive.fuel() > fuel, "The coal does not add fuel");
@@ -167,7 +165,7 @@ public final class TrainStopGameTests {
                     ServerPlayer player = TrainGameTests.survivalPlayer(helper,
                             helper.relativeVec(furnace.position()).add(-1.0, 0.0, 0.0));
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL));
-                    player.interactOn(furnace, InteractionHand.MAIN_HAND);
+                    player.interactOn(furnace, InteractionHand.MAIN_HAND, Vec3.ZERO);
                     helper.getLevel().getServer().getPlayerList().remove(player);
                     helper.assertTrue(!TrainStop.isStopped(furnace), "The coal does not start the minecart");
                     stopped.set(0, furnace.position());
@@ -191,7 +189,7 @@ public final class TrainStopGameTests {
         helper.assertTrue(TrainStop.isStopped(furnace), "The stop action does not stop the minecart");
         stopAction(helper, furnace);
         helper.assertTrue(!TrainStop.isStopped(furnace), "The stop action does not clear the stop");
-        helper.assertTrue(furnace.xPush == 0.0 && furnace.zPush == 0.0, "The minecart with no fuel gets a push");
+        helper.assertTrue(furnace.push.equals(Vec3.ZERO), "The minecart with no fuel gets a push");
         furnace.discard();
         helper.succeed();
     }
@@ -210,7 +208,7 @@ public final class TrainStopGameTests {
                 helper.relativeVec(cart.position()).add(-1.0, 0.0, 1.0));
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setShiftKeyDown(true);
-        player.interactOn(cart, InteractionHand.MAIN_HAND);
+        player.interactOn(cart, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.getLevel().getServer().getPlayerList().remove(player);
     }
 
@@ -238,9 +236,12 @@ public final class TrainStopGameTests {
 
     /** A copy of the furnace minecart from its saved data is stopped and has the same fuel. */
     private static void assertSavedStop(GameTestHelper helper, MinecartFurnace furnace) {
-        CompoundTag tag = new CompoundTag();
-        helper.assertTrue(furnace.save(tag), "The furnace minecart does not save");
-        Optional<Entity> copy = EntityType.create(tag, helper.getLevel());
+        HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        helper.assertTrue(furnace.save(output), "The furnace minecart does not save");
+        Optional<Entity> copy = EntityType.create(
+                TagValueInput.create(ProblemReporter.DISCARDING, registries, output.buildResult()), helper.getLevel(),
+                EntitySpawnReason.LOAD);
         helper.assertTrue(copy.isPresent() && copy.get() instanceof MinecartFurnace,
                 "The saved furnace minecart does not load");
         MinecartFurnace loaded = (MinecartFurnace) copy.get();

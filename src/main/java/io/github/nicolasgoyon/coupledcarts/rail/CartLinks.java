@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -206,7 +206,7 @@ public final class CartLinks {
 
     /** Drops one chain at a position. */
     static void dropChain(ServerLevel level, Vec3 pos) {
-        ItemEntity item = new ItemEntity(level, pos.x, pos.y + 0.5, pos.z, new ItemStack(Items.CHAIN));
+        ItemEntity item = new ItemEntity(level, pos.x, pos.y + 0.5, pos.z, new ItemStack(Items.IRON_CHAIN));
         item.setDefaultPickUpDelay();
         level.addFreshEntity(item);
     }

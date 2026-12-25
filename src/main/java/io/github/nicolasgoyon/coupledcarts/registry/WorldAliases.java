@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.coupledcarts.registry;
 
 import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -37,7 +37,7 @@ public final class WorldAliases {
     public static void add(DeferredRegister<?> register) {
         for (DeferredHolder<?, ?> entry : register.getEntries()) {
             for (String namespace : SAVED_NAMESPACES) {
-                register.addAlias(ResourceLocation.fromNamespaceAndPath(namespace, entry.getId().getPath()),
+                register.addAlias(Identifier.fromNamespaceAndPath(namespace, entry.getId().getPath()),
                         entry.getId());
             }
         }
@@ -51,9 +51,9 @@ public final class WorldAliases {
      * @return {@code coupledcarts:<path>} when the namespace of the saved id is in {@link #SAVED_NAMESPACES}, else
      *         the saved id
      */
-    public static ResourceLocation currentId(ResourceLocation saved) {
+    public static Identifier currentId(Identifier saved) {
         return SAVED_NAMESPACES.contains(saved.getNamespace())
-                ? ResourceLocation.fromNamespaceAndPath(CoupledCarts.MOD_ID, saved.getPath())
+                ? Identifier.fromNamespaceAndPath(CoupledCarts.MOD_ID, saved.getPath())
                 : saved;
     }
 }

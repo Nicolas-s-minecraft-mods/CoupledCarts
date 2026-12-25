@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_Z;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.mixin.MinecartFurnaceAccessor;
 import io.github.nicolasgoyon.coupledcarts.rail.CartEnds;
@@ -14,21 +13,19 @@ import io.github.nicolasgoyon.coupledcarts.rail.TrainStop;
 import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the table of {@link CartInteraction}: one test or more for each row. Each click goes through the
@@ -36,8 +33,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *
  * <p>Template {@code coupledcarts:bench}: 24 × 4 × 8 blocks of air, for one straight track.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CartInteractionGameTests {
     /** The largest movement of a stopped minecart in one tick, in blocks. */
     private static final double STILL = 1.0E-4;
@@ -164,7 +159,7 @@ public final class CartInteractionGameTests {
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART,
                 new Vec3(4.5 + spacing(), CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = player(helper, furnace);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHAIN, 4));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_CHAIN, 4));
         send(player, furnace, true);
         send(player, wagon, true);
         helper.getLevel().getServer().getPlayerList().remove(player);
@@ -236,7 +231,7 @@ public final class CartInteractionGameTests {
         TrainGameTests.fuel(helper, furnace, new Vec3(1.5, CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = player(helper, wagon);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        helper.assertTrue(player.startRiding(wagon, true), "The player cannot ride the wagon");
+        helper.assertTrue(player.startRiding(wagon, true, true), "The player cannot ride the wagon");
         helper.runAtTickTime(10, () -> {
             helper.assertTrue(furnace.getDeltaMovement().horizontalDistance() > 0.05,
                     "The furnace minecart does not run before the click");
@@ -266,9 +261,10 @@ public final class CartInteractionGameTests {
         TrainGameTests.assertLinked(helper, furnace, wagon);
         TrainGameTests.fuel(helper, furnace, new Vec3(1.5, CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = player(helper, wagon);
-        helper.assertTrue(player.startRiding(wagon, true), "The player cannot ride the wagon");
+        helper.assertTrue(player.startRiding(wagon, true, true), "The player cannot ride the wagon");
         helper.runAtTickTime(10, () -> {
-            player.connection.handlePlayerInput(new ServerboundPlayerInputPacket(0.0F, 0.0F, false, true));
+            player.connection.handlePlayerInput(new ServerboundPlayerInputPacket(
+                    new Input(false, false, false, false, false, true, false)));
             player.rideTick();
             helper.assertTrue(player.getVehicle() == null, "Sneak does not dismount the player");
             helper.assertTrue(!TrainStop.isStopped(furnace), "Sneak in the seat stops the furnace minecart");
@@ -306,14 +302,11 @@ public final class CartInteractionGameTests {
     }
 
     /**
-     * Sends the packets of a right click with the main hand: "interact at" first, then "interact", as the client does
-     * when the first packet does not consume the click.
+     * Sends the packet of a right click with the main hand.
      */
     private static void send(ServerPlayer player, AbstractMinecart cart, boolean sneaking) {
-        player.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(cart, sneaking,
-                InteractionHand.MAIN_HAND, new Vec3(0.0, 0.35, 0.0)));
-        player.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(cart, sneaking,
-                InteractionHand.MAIN_HAND));
+        player.connection.handleInteract(new ServerboundInteractPacket(cart.getId(),
+                InteractionHand.MAIN_HAND, new Vec3(0.0, 0.35, 0.0), sneaking));
     }
 
     private static int fuel(MinecartFurnace furnace) {

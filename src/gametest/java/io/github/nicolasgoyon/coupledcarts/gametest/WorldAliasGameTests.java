@@ -3,31 +3,37 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.FurnaceLocomotive;
+import io.github.nicolasgoyon.coupledcarts.rail.TrainStop;
 import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import io.github.nicolasgoyon.coupledcarts.registry.ModItems;
 import io.github.nicolasgoyon.coupledcarts.registry.WorldAliases;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.Registry;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.ServerRecipeBook;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -36,8 +42,6 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * with each namespace of {@link WorldAliases#SAVED_NAMESPACES}. The tests use the template
  * {@code coupledcarts:bench}.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class WorldAliasGameTests {
     /** The registries that can contain entries of the mod. */
     private static final List<Registry<?>> REGISTRIES = List.of(BuiltInRegistries.ITEM, BuiltInRegistries.BLOCK,
@@ -65,18 +69,18 @@ public final class WorldAliasGameTests {
 
     private static <T> int assertAliases(GameTestHelper helper, Registry<T> registry) {
         int entries = 0;
-        for (ResourceLocation id : registry.keySet()) {
+        for (Identifier id : registry.keySet()) {
             if (!id.getNamespace().equals(CoupledCarts.MOD_ID)) {
                 continue;
             }
-            T entry = registry.get(id);
+            T entry = registry.getValue(id);
             for (String namespace : WorldAliases.SAVED_NAMESPACES) {
-                ResourceLocation saved = ResourceLocation.fromNamespaceAndPath(namespace, id.getPath());
-                helper.assertTrue(registry.get(saved) == entry,
-                        registry.key().location() + ": the saved id " + saved + " does not give " + id);
-                helper.assertTrue(registry.getHolder(ResourceKey.create(registry.key(), saved))
+                Identifier saved = Identifier.fromNamespaceAndPath(namespace, id.getPath());
+                helper.assertTrue(registry.getValue(saved) == entry,
+                        registry.key().identifier() + ": the saved id " + saved + " does not give " + id);
+                helper.assertTrue(registry.get(ResourceKey.create(registry.key(), saved))
                                 .map(holder -> holder.value() == entry).orElse(false),
-                        registry.key().location() + ": the saved key " + saved + " does not give " + id);
+                        registry.key().identifier() + ": the saved key " + saved + " does not give " + id);
             }
             entries++;
         }
@@ -93,8 +97,10 @@ public final class WorldAliasGameTests {
                 CompoundTag tag = new CompoundTag();
                 tag.putString("id", namespace + ":" + item.getId().getPath());
                 tag.putInt("count", 1);
-                ItemStack stack = ItemStack.parseOptional(helper.getLevel().registryAccess(), tag);
-                helper.assertTrue(stack.is(item.get()), "The saved item " + tag.getString("id") + " loads as " + stack);
+                ItemStack stack = ItemStack.CODEC
+                        .parse(helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), tag)
+                        .result().orElse(ItemStack.EMPTY);
+                helper.assertTrue(stack.is(item.get()), "The saved item " + tag.getStringOr("id", "") + " loads as " + stack);
             }
         }
         helper.succeed();
@@ -109,13 +115,13 @@ public final class WorldAliasGameTests {
         for (String namespace : WorldAliases.SAVED_NAMESPACES) {
             UUID back = UUID.randomUUID();
             CompoundTag link = new CompoundTag();
-            link.put("back", NbtUtils.createUUID(back));
+            link.store("back", UUIDUtil.CODEC, back);
             CompoundTag attachments = new CompoundTag();
             attachments.put(namespace + ":cart_link", link);
             CompoundTag tag = new CompoundTag();
             tag.putString("id", namespace + ":" + ModEntities.FURNACE_LOCOMOTIVE.getId().getPath());
             tag.put(AttachmentHolder.ATTACHMENTS_NBT_KEY, attachments);
-            Optional<Entity> entity = EntityType.create(tag, helper.getLevel());
+            Optional<Entity> entity = load(helper, tag);
             helper.assertTrue(entity.isPresent(), "The saved locomotive of " + namespace + " does not load");
             helper.assertTrue(entity.get() instanceof FurnaceLocomotive,
                     "The saved locomotive of " + namespace + " loads as " + entity.get().getType());
@@ -124,6 +130,36 @@ public final class WorldAliasGameTests {
             entity.get().discard();
         }
         helper.succeed();
+    }
+
+    /**
+     * A saved furnace minecart that a player stopped loads as a stopped furnace minecart, with each saved namespace and
+     * with the namespace of the mod. The saved value is a byte with no compound tag around it.
+     */
+    @GameTest(template = "bench", batch = "coupledcarts_aliases")
+    public static void savedFurnaceMinecartStaysStopped(GameTestHelper helper) {
+        List<String> namespaces = new ArrayList<>(WorldAliases.SAVED_NAMESPACES);
+        namespaces.add(CoupledCarts.MOD_ID);
+        for (String namespace : namespaces) {
+            CompoundTag attachments = new CompoundTag();
+            attachments.putBoolean(namespace + ":furnace_stopped", true);
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", "minecraft:furnace_minecart");
+            tag.putShort("Fuel", (short) 1000);
+            tag.put(AttachmentHolder.ATTACHMENTS_NBT_KEY, attachments);
+            Optional<Entity> entity = load(helper, tag);
+            helper.assertTrue(entity.isPresent() && entity.get() instanceof MinecartFurnace furnace
+                    && TrainStop.isStopped(furnace), "The saved furnace minecart of " + namespace + " is not stopped");
+            entity.get().discard();
+        }
+        helper.succeed();
+    }
+
+    /** The entity of a saved tag. */
+    private static Optional<Entity> load(GameTestHelper helper, CompoundTag tag) {
+        return EntityType.create(
+                TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag),
+                helper.getLevel(), EntitySpawnReason.LOAD);
     }
 
     /** A saved recipe book with the recipe ids {@code railhold:*} keeps these recipes. */
@@ -138,11 +174,13 @@ public final class WorldAliasGameTests {
         CompoundTag tag = new CompoundTag();
         tag.put("recipes", recipes);
         tag.put("toBeDisplayed", new ListTag());
-        ServerRecipeBook book = new ServerRecipeBook();
-        book.fromNbt(tag, helper.getLevel().getServer().getRecipeManager());
+        ServerRecipeBook book = new ServerRecipeBook((id, output) -> { });
+        RecipeManager manager = helper.getLevel().getServer().getRecipeManager();
+        book.loadUntrusted(ServerRecipeBook.Packed.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow(),
+                key -> manager.byKey(key).isPresent());
         for (String path : paths) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CoupledCarts.MOD_ID, path);
-            helper.assertTrue(book.contains(id), "The recipe book loses the saved recipe " + path);
+            Identifier id = Identifier.fromNamespaceAndPath(CoupledCarts.MOD_ID, path);
+            helper.assertTrue(book.contains(ResourceKey.create(Registries.RECIPE, id)), "The recipe book loses the saved recipe " + path);
         }
         helper.succeed();
     }

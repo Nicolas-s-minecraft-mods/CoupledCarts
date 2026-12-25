@@ -13,9 +13,9 @@ public final class ModBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CoupledCarts.MOD_ID);
 
     /** The copper powered rail: a powered rail with a lower push and a lower speed cap. */
-    public static final DeferredBlock<CopperPoweredRailBlock> COPPER_POWERED_RAIL = BLOCKS.register(
-            "copper_powered_rail",
-            () -> new CopperPoweredRailBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.POWERED_RAIL)));
+    public static final DeferredBlock<CopperPoweredRailBlock> COPPER_POWERED_RAIL = BLOCKS.registerBlock(
+            "copper_powered_rail", CopperPoweredRailBlock::new,
+            () -> BlockBehaviour.Properties.ofFullCopy(Blocks.POWERED_RAIL));
 
     private ModBlocks() {
     }

@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.coupledcarts.rail;
 
 import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
+import io.github.nicolasgoyon.coupledcarts.mixin.AbstractMinecartAccessor;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -8,8 +9,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
@@ -23,8 +24,7 @@ import net.minecraft.world.level.block.state.properties.RailShape;
  * {@link #isStraightAhead}). When all the rails are straight and flat, the cap of the train is the maximum speed of
  * the locomotive. Else the cap is {@code curveSpeed}: the vanilla regime.
  *
- * <p>The mixin of {@link AbstractMinecart#getMaxSpeedWithRail()} gives this cap to each minecart of the train, only on
- * the vanilla rails (blocks of the namespace {@code minecraft}). On another rail, the cap is the lower value of the
+ * <p>A mixin gives this cap (see {@link #railSpeed}) to each minecart of the train, only on the vanilla rails (blocks of the namespace {@code minecraft}). On another rail, the cap is the lower value of the
  * cap of the train and the cap of the rail and the minecart. Thus the copper powered rail keeps its lower cap. Only
  * the rails of the namespaces {@code minecraft} and {@code coupledcarts} count as straight and flat. A minecart that
  * is not in a train with a locomotive keeps the vanilla cap.
@@ -48,32 +48,46 @@ public final class TrainSpeed {
     }
 
     /**
+     * The speed cap of a minecart in the next tick, on the server.
+     *
+     * @return the speed cap, in blocks per tick
+     */
+    static double maxSpeed(ServerLevel level, AbstractMinecart cart) {
+        return railSpeed(cart, ((AbstractMinecartAccessor) cart).coupledcarts$getMaxSpeed(level));
+    }
+
+    /**
      * The speed cap of a minecart on a rail.
      *
      * <ul>
      *   <li>No cap of a train in this tick or the tick before it, or no rail: the vanilla cap.</li>
-     *   <li>A vanilla rail: the cap of the train, half in water as for the vanilla rails. The cap of the minecart
-     *       ({@code getCurrentCartSpeedCapOnRail}) stays a limit, except for the vanilla furnace minecart: its cap of
-     *       0.2 would stop the train.</li>
+     *   <li>A vanilla rail: the cap of the train, half in water as for the vanilla rails. The cap of a type of minecart
+     *       that is slower than the vanilla minecart stays a limit, except for the vanilla furnace minecart: its cap
+     *       of 0.2 would stop the train.</li>
+     *   <li>The copper powered rail always has its own cap (see {@link CopperPoweredRailBlock#maxSpeed()}).</li>
      *   <li>Another rail, for example the copper powered rail: the lower value of the vanilla cap and the cap of the
      *       train.</li>
      * </ul>
      *
      * @param vanilla the vanilla cap of the minecart
      */
-    public static double railCap(AbstractMinecart cart, double vanilla) {
-        if (cart.level().isClientSide() || CAPS.isEmpty() || !cart.canUseRail() || !cart.isOnRails()) {
+    public static double railSpeed(AbstractMinecart cart, double vanilla) {
+        if (!(cart.level() instanceof ServerLevel level) || !cart.isOnRails()) {
             return vanilla;
         }
+        BlockState rail = level.getBlockState(cart.getCurrentBlockPosOrRailBelow());
+        double railCap = rail.getBlock() instanceof CopperPoweredRailBlock
+                ? Math.min(vanilla, CopperPoweredRailBlock.maxSpeed()) : vanilla;
         Cap cap = CAPS.get(cart);
-        if (cap == null || cart.level().getGameTime() - cap.time() > 1) {
-            return vanilla;
+        if (cap == null || level.getGameTime() - cap.time() > 1) {
+            return railCap;
         }
-        if (!isVanillaRail(cart.level().getBlockState(cart.getCurrentRailPosition()))) {
-            return Math.min(vanilla, cap.speed());
+        if (!isVanillaRail(rail)) {
+            return Math.min(railCap, cap.speed());
         }
         double speed = cart.isInWater() ? cap.speed() / 2.0 : cap.speed();
-        return cart instanceof MinecartFurnace ? speed : Math.min(speed, cart.getCurrentCartSpeedCapOnRail());
+        boolean slower = !(cart instanceof MinecartFurnace) && vanilla < cart.getBehavior().getMaxSpeed(level);
+        return slower ? Math.min(speed, vanilla) : speed;
     }
 
     /** Tells if a block is a rail of the namespace {@code minecraft}. */
@@ -107,7 +121,7 @@ public final class TrainSpeed {
         RailShape shape = eastWest ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH;
         int stepX = eastWest ? (int) Math.signum(dirX) : 0;
         int stepZ = eastWest ? 0 : (int) Math.signum(dirZ);
-        BlockPos start = cart.getCurrentRailPosition();
+        BlockPos start = cart.getCurrentBlockPosOrRailBelow();
         for (int i = 0; i <= blocks; i++) {
             BlockPos pos = start.offset(stepX * i, 0, stepZ * i);
             // A chunk with a ticket can be loaded but not complete: a read in it waits for the generation.

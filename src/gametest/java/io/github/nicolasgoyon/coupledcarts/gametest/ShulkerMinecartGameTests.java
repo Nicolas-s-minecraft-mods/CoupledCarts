@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_Z;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.rail.ShulkerMinecart;
 import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import io.github.nicolasgoyon.coupledcarts.registry.ModItems;
@@ -11,10 +10,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import net.minecraft.advancements.criterion.ItemPredicate;
+import net.minecraft.advancements.criterion.MinMaxBounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -44,12 +44,8 @@ import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the shulker box minecart, on the template {@code coupledcarts:bench}. */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class ShulkerMinecartGameTests {
     private static final int SIZE = ShulkerMinecart.SIZE;
     /** The tick of {@link #removedMinecartDropsOneItem} that counts the dropped items. */
@@ -81,14 +77,14 @@ public final class ShulkerMinecartGameTests {
         Player creative = helper.makeMockPlayer(GameType.CREATIVE);
         creative.getAbilities().instabuild = true;
         List<BiConsumer<ShulkerMinecart, Float>> removals = List.of(
-                (cart, amount) -> cart.hurt(sources.playerAttack(player), amount),
-                (cart, amount) -> cart.hurt(sources.playerAttack(creative), 1.0F),
-                (cart, amount) -> cart.hurt(sources.explosion(null, null), amount),
-                (cart, amount) -> cart.hurt(sources.lava(), amount),
-                (cart, amount) -> cart.hurt(sources.cactus(), amount),
+                (cart, amount) -> cart.hurtServer(helper.getLevel(), sources.playerAttack(player), amount),
+                (cart, amount) -> cart.hurtServer(helper.getLevel(), sources.playerAttack(creative), 1.0F),
+                (cart, amount) -> cart.hurtServer(helper.getLevel(), sources.explosion(null, null), amount),
+                (cart, amount) -> cart.hurtServer(helper.getLevel(), sources.lava(), amount),
+                (cart, amount) -> cart.hurtServer(helper.getLevel(), sources.cactus(), amount),
                 (cart, amount) -> {
                     if (!cart.isRemoved()) {
-                        cart.kill();
+                        cart.kill(helper.getLevel());
                     }
                 });
         Item[] contents = {Items.COBBLESTONE, Items.DIRT, Items.SAND, Items.GRAVEL, Items.OAK_LOG, Items.STONE};
@@ -106,7 +102,7 @@ public final class ShulkerMinecartGameTests {
             removals.get(i).accept(carts.get(i), 100.0F);
             removals.get(i).accept(carts.get(i), 100.0F);
         }
-        empty.kill();
+        empty.kill(helper.getLevel());
         helper.runAtTickTime(DROP_TICK, () -> {
             // Only the items that drop during this test: an item of an earlier test is older.
             List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
@@ -148,12 +144,11 @@ public final class ShulkerMinecartGameTests {
         lootBox.set(DataComponents.CONTAINER_LOOT, new SeededContainerLoot(BuiltInLootTables.SIMPLE_DUNGEON, 1L));
         helper.assertTrue(craft(helper, lootBox).isEmpty(), "A shulker box with a loot table matches");
         ItemStack lockedBox = new ItemStack(Items.SHULKER_BOX);
-        lockedBox.set(DataComponents.LOCK, new LockCode("key"));
+        lockedBox.set(DataComponents.LOCK, new LockCode(ItemPredicate.Builder.item().withCount(MinMaxBounds.Ints.exactly(1)).build()));
         helper.assertTrue(craft(helper, lockedBox).isEmpty(), "A shulker box with a lock matches");
-        // The tooltip shows the 2 stacks, as the shulker box item.
-        List<Component> tooltip = new ArrayList<>();
-        result.getItem().appendHoverText(result, Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
-        helper.assertTrue(tooltip.size() == 2 && tooltip.get(0).getString().contains("7"),
+        // The tooltip shows the name and the 2 stacks, as the shulker box item.
+        List<Component> tooltip = result.getTooltipLines(Item.TooltipContext.EMPTY, null, TooltipFlag.NORMAL);
+        helper.assertTrue(tooltip.size() == 3 && tooltip.get(1).getString().contains("7"),
                 "The tooltip is " + tooltip);
 
         BlockPos rail = new BlockPos(4, 1, BENCH_Z);
@@ -202,12 +197,12 @@ public final class ShulkerMinecartGameTests {
         ShulkerMinecart cart = cartOnRail(helper);
         BlockPos hopper = new BlockPos(4, 2, BENCH_Z);
         helper.setBlock(hopper, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
-        if (helper.getBlockEntity(hopper) instanceof HopperBlockEntity block) {
+        if (TestSupport.blockEntity(helper, hopper) instanceof HopperBlockEntity block) {
             block.setItem(1, new ItemStack(Items.SHULKER_BOX));
         }
         AtomicInteger given = new AtomicInteger();
         helper.onEachTick(() -> {
-            if (helper.getBlockEntity(hopper) instanceof HopperBlockEntity block && block.getItem(0).isEmpty()
+            if (TestSupport.blockEntity(helper, hopper) instanceof HopperBlockEntity block && block.getItem(0).isEmpty()
                     && given.get() < SIZE + 1) {
                 block.setItem(0, new ItemStack(Items.MINECART));
                 given.incrementAndGet();
@@ -217,7 +212,7 @@ public final class ShulkerMinecartGameTests {
             helper.assertTrue(cart.countItem(Items.MINECART) == SIZE, "The minecart has "
                     + cart.countItem(Items.MINECART) + " minecarts");
             helper.assertTrue(given.get() == SIZE + 1, "The hopper gives " + given.get() + " minecarts");
-            helper.assertTrue(helper.getBlockEntity(hopper) instanceof HopperBlockEntity block
+            helper.assertTrue(TestSupport.blockEntity(helper, hopper) instanceof HopperBlockEntity block
                     && block.getItem(1).is(Items.SHULKER_BOX), "The shulker box leaves the hopper");
             cart.clearContent();
             cart.discard();
@@ -234,7 +229,7 @@ public final class ShulkerMinecartGameTests {
         ShulkerMinecart cart = cartOnRail(helper);
         fill(cart, Items.COBBLESTONE, 1);
         helper.succeedWhen(() -> {
-            int inChest = helper.getBlockEntity(hopper.north()) instanceof Container chest
+            int inChest = TestSupport.blockEntity(helper, hopper.north()) instanceof Container chest
                     ? chest.countItem(Items.COBBLESTONE) : -1;
             helper.assertTrue(cart.isAlive(), "The minecart is removed");
             helper.assertTrue(inChest == SIZE && cart.isEmpty(),
@@ -251,8 +246,8 @@ public final class ShulkerMinecartGameTests {
     /** The result of the crafting recipe for a minecart and a shulker box, or an empty stack. */
     private static ItemStack craft(GameTestHelper helper, ItemStack box) {
         CraftingInput input = CraftingInput.of(2, 1, List.of(new ItemStack(Items.MINECART), box));
-        return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
-                .map(recipe -> recipe.value().assemble(input, helper.getLevel().registryAccess()))
+        return helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(input))
                 .orElse(ItemStack.EMPTY);
     }
 
@@ -271,7 +266,7 @@ public final class ShulkerMinecartGameTests {
 
     /** The count of an item in the items of a shulker box minecart item. */
     private static int count(ItemStack stack, Item item) {
-        return stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream()
+        return stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream()
                 .filter(content -> content.is(item)).mapToInt(ItemStack::getCount).sum();
     }
 }

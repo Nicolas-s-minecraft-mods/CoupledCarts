@@ -1,27 +1,32 @@
 package io.github.nicolasgoyon.coupledcarts.mixin;
 
 import io.github.nicolasgoyon.coupledcarts.registry.WorldAliases;
-import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.stats.ServerRecipeBook;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.Recipe;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * The recipe book of a player. A saved recipe id with a namespace of {@link WorldAliases#SAVED_NAMESPACES} and no
  * recipe gives the recipe of the mod with the same path. Thus the player keeps these recipes in the book.
  */
 @Mixin(ServerRecipeBook.class)
-// Mixin calls the injected method.
-@SuppressWarnings("UnusedMethod")
+// Mixin calls the injected method and gives it the parameters of the target method.
+@SuppressWarnings({"UnusedMethod", "UnusedVariable"})
 abstract class ServerRecipeBookMixin {
-    @Redirect(method = "loadRecipes", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/crafting/"
-            + "RecipeManager;byKey(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;"))
-    private Optional<RecipeHolder<?>> coupledcarts$savedRecipe(RecipeManager recipes, ResourceLocation id) {
-        Optional<RecipeHolder<?>> recipe = recipes.byKey(id);
-        return recipe.isPresent() ? recipe : recipes.byKey(WorldAliases.currentId(id));
+    @ModifyVariable(method = "loadRecipes", at = @At("HEAD"), argsOnly = true)
+    private List<ResourceKey<Recipe<?>>> coupledcarts$savedRecipes(List<ResourceKey<Recipe<?>>> recipes,
+            List<ResourceKey<Recipe<?>>> saved, Consumer<ResourceKey<Recipe<?>>> add,
+            Predicate<ResourceKey<Recipe<?>>> exists) {
+        return recipes.stream()
+                .map(key -> exists.test(key) ? key
+                        : ResourceKey.create(Registries.RECIPE, WorldAliases.currentId(key.identifier())))
+                .toList();
     }
 }

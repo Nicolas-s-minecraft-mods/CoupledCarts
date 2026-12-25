@@ -3,28 +3,25 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.rail;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartEnds;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
+import io.github.nicolasgoyon.coupledcarts.rail.TrainSpeed;
 import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.Minecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.Minecart;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the speed of the trains.
@@ -32,8 +29,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>Template {@code coupledcarts:express}: 48 × 5 × 48 blocks of
  * air. Each test builds a floor of stone at y = 0 and its rails at y = 1 or above.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TrainSpeedGameTests {
     private static final int SIZE = 48;
     private static final int LINE_Z = 2;
@@ -117,7 +112,7 @@ public final class TrainSpeedGameTests {
         helper.onEachTick(() -> {
             if (before.get().x < junction && last.getX() >= junction) {
                 boolean straight = train.stream().allMatch(cart -> helper.getLevel()
-                        .getBlockState(cart.getCurrentRailPosition()).getOptionalValue(RailBlock.SHAPE)
+                        .getBlockState(cart.getCurrentBlockPosOrRailBelow()).getOptionalValue(RailBlock.SHAPE)
                         .equals(Optional.of(RailShape.EAST_WEST)));
                 atJunction.set(straight ? last.position().subtract(before.get()).horizontalDistance() : -1.0);
             }
@@ -173,8 +168,8 @@ public final class TrainSpeedGameTests {
         LocomotiveGameTests.start(helper, train.get(0));
         helper.runAtTickTime(20, () -> {
             minecart.setDeltaMovement(2.0, 0.0, 0.0);
-            helper.assertTrue(wagon.getMaxSpeedWithRail() > Locomotive.RAIL_SPEED_CAP,
-                    "The speed cap of the wagon is " + wagon.getMaxSpeedWithRail());
+            helper.assertTrue(TrainSpeed.railSpeed(wagon, Locomotive.RAIL_SPEED_CAP) > Locomotive.RAIL_SPEED_CAP,
+                    "The speed cap of the wagon is " + TrainSpeed.railSpeed(wagon, Locomotive.RAIL_SPEED_CAP));
             CartLinks.unlink(helper.getLevel(), wagon, train.get(0).getUUID(), false);
             wagon.setDeltaMovement(2.0, 0.0, 0.0);
         });
@@ -182,8 +177,8 @@ public final class TrainSpeedGameTests {
             helper.assertTrue(locomotive.get() > Locomotive.RAIL_SPEED_CAP + 0.05,
                     "The locomotive goes at " + locomotive.get());
             for (AbstractMinecart cart : List.of(minecart, wagon)) {
-                helper.assertTrue(Math.abs(cart.getMaxSpeedWithRail() - Locomotive.RAIL_SPEED_CAP) < EPSILON,
-                        "The speed cap of a minecart is " + cart.getMaxSpeedWithRail());
+                helper.assertTrue(Math.abs(TrainSpeed.railSpeed(cart, Locomotive.RAIL_SPEED_CAP) - Locomotive.RAIL_SPEED_CAP) < EPSILON,
+                        "The speed cap of a minecart is " + TrainSpeed.railSpeed(cart, Locomotive.RAIL_SPEED_CAP));
             }
             helper.assertTrue(Math.abs(vanilla.get() - Locomotive.RAIL_SPEED_CAP) < EPSILON,
                     "The minecart goes at " + vanilla.get());

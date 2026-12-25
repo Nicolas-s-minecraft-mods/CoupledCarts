@@ -30,17 +30,12 @@ public class HeavyLocomotive extends Locomotive {
 
     @Override
     protected int fuelValue(ItemStack stack) {
-        return stack.is(Items.COAL_BLOCK) ? stack.getBurnTime(RecipeType.SMELTING) : 0;
+        return stack.is(Items.COAL_BLOCK) ? stack.getBurnTime(RecipeType.SMELTING, level().fuelValues()) : 0;
     }
 
     @Override
     protected Component fuelName() {
         return Component.translatable("coupledcarts.locomotive.heavy_fuel");
-    }
-
-    @Override
-    public Type getMinecartType() {
-        return Type.FURNACE;
     }
 
     @Override

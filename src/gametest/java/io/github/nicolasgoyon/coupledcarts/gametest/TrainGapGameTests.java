@@ -4,7 +4,6 @@ import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.BENCH_
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
 import com.mojang.logging.LogUtils;
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartEnds;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
@@ -13,16 +12,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
 /**
@@ -32,8 +28,6 @@ import org.slf4j.Logger;
  * <p>Each test waits for the end of the travel with a real-time limit of {@link #STATE_SECONDS}: the GameTest server
  * does not wait between two ticks, so a number of ticks is not a real time.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TrainGapGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** The real-time limit of a wait for the end of the travel, in seconds. */
@@ -98,7 +92,9 @@ public final class TrainGapGameTests {
             TrainGameTests.rail(helper, TRACK_TURN_X, 2, z, RailShape.NORTH_SOUTH);
         }
         TrainGameTests.fixRails(helper);
-        List<AbstractMinecart> train = spawnTrain(helper, 17.5, TRACK_Z + 0.5);
+        // At its top speed, the furnace minecart moves 0.2 blocks in each tick. From this start, no tick ends on the edge
+        // of the curve block, where a rounding error of the position changes the rail.
+        List<AbstractMinecart> train = spawnTrain(helper, 17.4, TRACK_Z + 0.5);
         double finish = helper.absoluteVec(new Vec3(0.0, 0.0, TRACK_SLOPE_Z + 4)).z;
         travel(helper, train, () -> train.get(train.size() - 1).getZ() > finish, CURVE_MIN_GAP, CURVE_MAX_GAP,
                 "curve");
