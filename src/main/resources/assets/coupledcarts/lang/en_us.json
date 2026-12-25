@@ -1,6 +1,6 @@
 {
   "coupledcarts.name": "Coupled Carts",
-  "fml.menu.mods.info.description.coupledcarts": "Trains of minecarts with chain links, locomotives and storage minecarts.",
+  "neoforge.screen.mods.info.description.coupledcarts": "Trains of minecarts with chain links, locomotives and storage minecarts.",
   "coupledcarts.configuration.title": "Coupled Carts configuration",
   "coupledcarts.configuration.rails": "Trains",
   "coupledcarts.configuration.bufferGap": "Buffer gap of a chain",
