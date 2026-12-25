@@ -1,12 +1,10 @@
 package io.github.nicolasgoyon.coupledcarts.gametest;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
@@ -15,15 +13,11 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the place of the items of the mod in the creative inventory. The test builds the contents of the
  * vanilla tabs with the same event as the client.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CreativeTabGameTests {
     private CreativeTabGameTests() {
     }
@@ -43,7 +37,7 @@ public final class CreativeTabGameTests {
     }
 
     private static void assertRailOrder(GameTestHelper helper, ResourceKey<CreativeModeTab> key) {
-        CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getOrThrow(key);
+        CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(key);
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 helper.getLevel().enabledFeatures(), true, helper.getLevel().registryAccess()));
         List<ItemStack> items = new ArrayList<>(tab.getDisplayItems());
@@ -71,19 +65,19 @@ public final class CreativeTabGameTests {
         expected.add(new ItemStack(Items.TNT_MINECART));
 
         int start = indexOf(items, expected.get(0));
-        helper.assertTrue(start >= 0, "The tab " + key.location() + " must contain the rail");
+        helper.assertTrue(start >= 0, "The tab " + key.identifier() + " must contain the rail");
         helper.assertTrue(start + expected.size() <= items.size(),
-                "The tab " + key.location() + " must contain all the rail items after the rail");
+                "The tab " + key.identifier() + " must contain all the rail items after the rail");
         for (int i = 0; i < expected.size(); i++) {
             ItemStack actual = items.get(start + i);
             helper.assertTrue(ItemStack.isSameItemSameComponents(actual, expected.get(i)),
-                    "Position " + i + " after the rail in " + key.location() + " must be "
+                    "Position " + i + " after the rail in " + key.identifier() + " must be "
                             + describe(expected.get(i)) + ", not " + describe(actual));
         }
         for (Item item : List.of(ModItems.FURNACE_LOCOMOTIVE.get(), ModItems.HEAVY_LOCOMOTIVE.get(),
                 ModItems.COPPER_POWERED_RAIL.get())) {
             long count = items.stream().filter(stack -> stack.is(item) && stack.getComponentsPatch().isEmpty()).count();
-            helper.assertTrue(count == 1, "The tab " + key.location() + " must show " + item + " one time, not " + count);
+            helper.assertTrue(count == 1, "The tab " + key.identifier() + " must show " + item + " one time, not " + count);
         }
     }
 

@@ -9,9 +9,10 @@ import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -54,22 +55,21 @@ public class CartItem extends Item {
                     GameEvent.Context.of(context.getPlayer(), server.getBlockState(pos.below())));
         }
         stack.shrink(1);
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     private static boolean ascending(ServerLevel level, BlockPos pos, BlockState state) {
         return state.getBlock() instanceof BaseRailBlock rail
-                && rail.getRailDirection(state, level, pos, null).isAscending();
+                && rail.getRailDirection(state, level, pos, null).isSlope();
     }
 
     /** Places a new minecart. */
     private boolean place(ServerLevel level, Vec3 pos, ItemStack stack, @Nullable Player player) {
-        AbstractMinecart cart = type.get().create(level);
+        AbstractMinecart cart = AbstractMinecart.createMinecart(level, pos.x, pos.y, pos.z, type.get(),
+                EntitySpawnReason.DISPENSER, stack, player);
         if (cart == null) {
             return false;
         }
-        cart.moveTo(pos.x, pos.y, pos.z);
-        EntityType.<AbstractMinecart>createDefaultStackConfig(level, stack, player).accept(cart);
         configure(cart, stack);
         level.addFreshEntity(cart);
         return true;

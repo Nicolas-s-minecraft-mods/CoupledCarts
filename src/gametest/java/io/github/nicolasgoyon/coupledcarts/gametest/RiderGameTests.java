@@ -2,7 +2,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartEnds;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLinks;
@@ -11,15 +10,12 @@ import io.github.nicolasgoyon.coupledcarts.registry.ModEntities;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for a train with a player in a wagon. A minecart with a passenger moves only 75 % of its motion on a
@@ -29,8 +25,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * minecart pulls 2 minecarts. A mock player rides the first minecart. The train travels 200 blocks: through the 4
  * curves and the slopes up and down, more than one time.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RiderGameTests {
     /** The X of the traction minecart at the start, on the north side of the loop. */
     private static final double START_X = 9.5;
@@ -86,7 +80,7 @@ public final class RiderGameTests {
         TrainGameTests.assertLinked(helper, front, first);
         TrainGameTests.assertLinked(helper, first, second);
         ServerPlayer player = TrainGameTests.survivalPlayer(helper, helper.relativeVec(first.position()));
-        helper.assertTrue(player.startRiding(first, true), "The player cannot ride the minecart");
+        helper.assertTrue(player.startRiding(first, true, true), "The player cannot ride the minecart");
         return List.of(front, first, second);
     }
 

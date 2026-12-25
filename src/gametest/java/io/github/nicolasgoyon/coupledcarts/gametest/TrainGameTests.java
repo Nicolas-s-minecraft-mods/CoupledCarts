@@ -1,7 +1,6 @@
 package io.github.nicolasgoyon.coupledcarts.gametest;
 
 import com.mojang.authlib.GameProfile;
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CartEnds;
 import io.github.nicolasgoyon.coupledcarts.rail.CartLink;
@@ -16,24 +15,24 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.MinecartChest;
-import net.minecraft.world.entity.vehicle.MinecartFurnace;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -42,9 +41,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the chain links between minecarts.
@@ -57,8 +56,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * </ul>
  * Each test builds a floor of stone at y = 0 and its rails at y = 1 or above.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TrainGameTests {
     /** The height of a minecart on a rail at y = 1. */
     static final double CART_Y = 1.0625;
@@ -258,9 +255,9 @@ public final class TrainGameTests {
         MinecartFurnace furnace = helper.spawn(EntityType.FURNACE_MINECART,
                 new Vec3(cartX + spacing, CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = survivalPlayer(helper, new Vec3(cartX + spacing / 2.0, 1.0, BENCH_Z + 1.5));
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHAIN));
-        player.interactOn(cart, InteractionHand.MAIN_HAND);
-        player.interactOn(furnace, InteractionHand.MAIN_HAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_CHAIN));
+        player.interactOn(cart, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        player.interactOn(furnace, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.assertTrue(CartLinks.get(cart).back().equals(Optional.of(furnace.getUUID())),
                 "The furnace minecart is not behind the minecart");
@@ -306,7 +303,7 @@ public final class TrainGameTests {
 
         assertLinked(helper, front, back);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
-        player.interactOn(back, InteractionHand.MAIN_HAND);
+        player.interactOn(back, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(CartLinks.get(front).isEmpty() && CartLinks.get(back).isEmpty(),
                 "The shears do not remove the link");
         helper.assertTrue(player.getVehicle() == null, "The player rides the minecart with the shears");
@@ -314,13 +311,13 @@ public final class TrainGameTests {
 
         assertLinked(helper, front, back);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.interactOn(back, InteractionHand.MAIN_HAND);
+        player.interactOn(back, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(CartLinks.get(back).front().isPresent(), "An empty hand without sneak removes the link");
         helper.assertTrue(player.getVehicle() == back, "An empty hand without sneak does not let the player ride");
         player.stopRiding();
 
         player.setShiftKeyDown(true);
-        player.interactOn(back, InteractionHand.MAIN_HAND);
+        player.interactOn(back, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(CartLinks.get(front).isEmpty() && CartLinks.get(back).isEmpty(),
                 "An empty hand with sneak does not remove the link");
         helper.assertTrue(chains(helper) == 2, "An empty hand with sneak does not drop the chain");
@@ -344,12 +341,12 @@ public final class TrainGameTests {
         AbstractMinecart first = helper.spawn(EntityType.MINECART, new Vec3(6.0, CART_Y, BENCH_Z + 0.5));
         AbstractMinecart second = helper.spawn(EntityType.CHEST_MINECART, new Vec3(4.0, CART_Y, BENCH_Z + 0.5));
         ServerPlayer player = survivalPlayer(helper, new Vec3(5.0, 1.0, BENCH_Z + 1.5));
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHAIN, 3));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_CHAIN, 3));
 
-        player.interactOn(first, InteractionHand.MAIN_HAND);
+        player.interactOn(first, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(CartLinks.get(first).isEmpty(), "One minecart makes a link");
         helper.assertTrue(player.getVehicle() == null, "The chain lets the player ride");
-        player.interactOn(second, InteractionHand.MAIN_HAND);
+        player.interactOn(second, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(CartLinks.get(first).back().equals(Optional.of(second.getUUID())),
                 "The first minecart is not in front of the second minecart");
         helper.assertTrue(CartLinks.get(second).front().equals(Optional.of(first.getUUID())),
@@ -405,13 +402,14 @@ public final class TrainGameTests {
         assertLinked(helper, front, middle);
         assertLinked(helper, middle, back);
 
-        CompoundTag tag = middle.saveWithoutId(new CompoundTag());
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        middle.saveWithoutId(output);
         MinecartChest copy = new MinecartChest(EntityType.CHEST_MINECART, level);
-        copy.load(tag);
+        copy.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
         CartLink saved = copy.getData(ModAttachments.CART_LINK);
         helper.assertTrue(saved.equals(CartLinks.get(middle)), "The saved links are " + saved);
 
-        middle.kill();
+        middle.kill(helper.getLevel());
         helper.assertTrue(CartLinks.get(front).isEmpty() && CartLinks.get(back).isEmpty(),
                 "The destroyed minecart keeps its links");
         helper.assertTrue(chains(helper) == 2, "Expected 2 chains on the ground, found " + chains(helper));
@@ -500,7 +498,7 @@ public final class TrainGameTests {
     static void fuel(GameTestHelper helper, MinecartFurnace furnace, Vec3 player) {
         ServerPlayer mock = survivalPlayer(helper, player);
         mock.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 4));
-        mock.interactOn(furnace, InteractionHand.MAIN_HAND);
+        mock.interactOn(furnace, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.getLevel().getServer().getPlayerList().remove(mock);
     }
 
@@ -518,10 +516,12 @@ public final class TrainGameTests {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        // The server ignores the clicks of a player until its client is loaded.
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         // The default game mode of the GameTest server is creative.
         player.setGameMode(GameType.SURVIVAL);
         Vec3 absolute = helper.absoluteVec(position);
-        player.moveTo(absolute.x, absolute.y, absolute.z);
+        player.snapTo(absolute.x, absolute.y, absolute.z);
         logOutAtEnd(helper, player);
         return player;
     }
@@ -554,13 +554,13 @@ public final class TrainGameTests {
     }
 
     private static void logOut(ServerPlayer player) {
-        PlayerList players = player.server.getPlayerList();
+        PlayerList players = player.level().getServer().getPlayerList();
         ServerPlayer online = players.getPlayer(player.getUUID());
         if (online != null && online != player) {
             return;
         }
-        if (players.getOps().get(player.getGameProfile()) != null) {
-            players.getOps().remove(player.getGameProfile());
+        if (players.getOps().get(player.nameAndId()) != null) {
+            players.getOps().remove(player.nameAndId());
         }
         if (online == player) {
             players.remove(player);
@@ -570,7 +570,7 @@ public final class TrainGameTests {
     /** The number of chains on the ground in the test area. */
     static int chains(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(2.0),
-                item -> item.getItem().is(Items.CHAIN)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+                item -> item.getItem().is(Items.IRON_CHAIN)).stream().mapToInt(item -> item.getItem().getCount()).sum();
     }
 
     /** Removes the minecarts without chains, and the chains on the ground. */
@@ -580,6 +580,6 @@ public final class TrainGameTests {
             cart.discard();
         }
         helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(2.0),
-                item -> item.getItem().is(Items.CHAIN)).forEach(ItemEntity::discard);
+                item -> item.getItem().is(Items.IRON_CHAIN)).forEach(ItemEntity::discard);
     }
 }

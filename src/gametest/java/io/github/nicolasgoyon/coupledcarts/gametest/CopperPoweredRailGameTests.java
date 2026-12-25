@@ -2,7 +2,6 @@ package io.github.nicolasgoyon.coupledcarts.gametest;
 
 import static io.github.nicolasgoyon.coupledcarts.gametest.TrainGameTests.CART_Y;
 
-import io.github.nicolasgoyon.coupledcarts.CoupledCarts;
 import io.github.nicolasgoyon.coupledcarts.config.CoupledCartsConfig;
 import io.github.nicolasgoyon.coupledcarts.rail.CopperPoweredRailBlock;
 import io.github.nicolasgoyon.coupledcarts.rail.Locomotive;
@@ -14,13 +13,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.Minecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.Minecart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,8 +32,6 @@ import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the copper powered rail ({@link CopperPoweredRailBlock}).
@@ -43,8 +39,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>Template {@code coupledcarts:express}: 48 × 5 × 48 blocks of air. Each test builds its rails at y = 1 on a
  * floor at y = 0. A floor of redstone blocks gives power to the rails on it.
  */
-@GameTestHolder(CoupledCarts.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CopperPoweredRailGameTests {
     private static final int LENGTH = 44;
     private static final int COPPER_Z = 2;
@@ -83,10 +77,10 @@ public final class CopperPoweredRailGameTests {
     }
 
     private static void assertCraft(GameTestHelper helper, CraftingInput input, int count) {
-        Optional<RecipeHolder<CraftingRecipe>> recipe = helper.getLevel().getRecipeManager()
+        Optional<RecipeHolder<CraftingRecipe>> recipe = helper.getLevel().getServer().getRecipeManager()
                 .getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
         helper.assertTrue(recipe.isPresent(), "No recipe for " + input.items());
-        ItemStack result = recipe.get().value().assemble(input, helper.getLevel().registryAccess());
+        ItemStack result = recipe.get().value().assemble(input);
         helper.assertTrue(result.is(ModItems.COPPER_POWERED_RAIL.get()) && result.getCount() == count,
                 "The recipe " + recipe.get().id() + " gives " + result + ", not " + count + " copper powered rails");
     }

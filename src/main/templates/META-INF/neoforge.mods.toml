@@ -9,9 +9,9 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
 displayURL = "https://github.com/Nicolas-s-minecraft-mods/CoupledCarts"
-logoFile = "coupledcarts_logo.png"
-logoBlur = false
-# The mod list shows the translated description (key: fml.menu.mods.info.description.<mod_id>) when it exists.
+bannerFile = "coupledcarts_logo.png"
+iconFile = "coupledcarts_logo.png"
+# The mod list shows the translated description (key: neoforge.screen.mods.info.description.<mod_id>) when it exists.
 description = '''${mod_description}'''
 
 # Two linked minecarts do not push each other. A minecart in a train with a locomotive gets the speed cap of its train.

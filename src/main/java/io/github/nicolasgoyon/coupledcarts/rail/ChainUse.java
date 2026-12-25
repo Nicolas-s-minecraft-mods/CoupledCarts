@@ -13,7 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -54,7 +54,7 @@ public final class ChainUse {
         if (action == CartInteraction.Action.LINK) {
             // The chain never starts the vanilla interaction: no ride, no menu of a chest minecart.
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(!server));
+            event.setCancellationResult(InteractionResult.SUCCESS);
             if (server && player instanceof ServerPlayer serverPlayer) {
                 useChain(serverPlayer, cart, stack);
             }
@@ -73,11 +73,11 @@ public final class ChainUse {
         CartLinks.unlink(level, cart, partner.get(), !player.hasInfiniteMaterials());
         level.playSound(null, cart.getX(), cart.getY(), cart.getZ(), SoundEvents.CHAIN_BREAK, SoundSource.NEUTRAL,
                 1.0F, 1.0F);
-        player.displayClientMessage(Component.translatable("coupledcarts.chain.unlinked"), true);
+        player.sendOverlayMessage(Component.translatable("coupledcarts.chain.unlinked"));
     }
 
     private static void useChain(ServerPlayer player, AbstractMinecart cart, ItemStack stack) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         Selection selection = SELECTIONS.get(player.getUUID());
         Optional<AbstractMinecart> first = Optional.empty();
         if (selection != null && selection.level() == level.dimension()) {
@@ -85,8 +85,7 @@ public final class ChainUse {
         }
         if (first.isEmpty()) {
             SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), cart.getUUID()));
-            player.displayClientMessage(Component.translatable("coupledcarts.chain.first", cart.getDisplayName()),
-                    true);
+            player.sendOverlayMessage(Component.translatable("coupledcarts.chain.first", cart.getDisplayName()));
             return;
         }
         SELECTIONS.remove(player.getUUID());
@@ -98,7 +97,7 @@ public final class ChainUse {
             level.playSound(null, cart.getX(), cart.getY(), cart.getZ(), SoundEvents.CHAIN_PLACE,
                     SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
-        player.displayClientMessage(result.message(maxCarts), true);
+        player.sendOverlayMessage(result.message(maxCarts));
     }
 
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {

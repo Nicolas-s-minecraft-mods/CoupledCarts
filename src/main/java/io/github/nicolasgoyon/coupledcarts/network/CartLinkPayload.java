@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the links of one minecart. The server sends it when a link changes and when a player starts to
@@ -20,7 +20,7 @@ public record CartLinkPayload(int cartId, int frontId, int backId) implements Cu
     public static final int NONE = -1;
 
     public static final Type<CartLinkPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(CoupledCarts.MOD_ID, "cart_link"));
+            new Type<>(Identifier.fromNamespaceAndPath(CoupledCarts.MOD_ID, "cart_link"));
 
     public static final StreamCodec<ByteBuf, CartLinkPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, CartLinkPayload::cartId,
